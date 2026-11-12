@@ -4,10 +4,13 @@ import { useState, useEffect } from "react";
 import Link from 'next/link';
 import Image from 'next/image';
 import styles from './Header.module.css';
-import { supabase } from '@/lib/supabaseClient';
+import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import TierBadge from './TierBadge';
 
 export default function Header() {
+  // 로그인 화면·본문과 같은 클라이언트를 써야 쿠키에 든 세션을 읽는다.
+  // (lib/supabaseClient 는 localStorage 를 봐서 로그인해도 늘 로그아웃으로 보였다)
+  const supabase = createClientComponentClient();
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -25,6 +28,7 @@ export default function Header() {
       }
     );
     return () => subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogout = async () => {
