@@ -358,3 +358,54 @@
   .preview { height: 70vh; min-height: 480px; }
   .title { font-size: 24px; }
 }
+
+/* ── 말로 고치기(대화) ─────────────────────────────── */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f6fbff;
+}
+.msg {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msgMe {
+  align-self: flex-end;
+  background: #0984e3;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.msgAi {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid #dbe7f3;
+  border-bottom-left-radius: 4px;
+}
+.msgFail { background: #fff0f0; border-color: #f5c2c2; color: #bd3434; }
+.msgVer {
+  margin-right: 6px;
+  padding: 1px 7px;
+  border: 1px solid #dbe7f3;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0984e3;
+  cursor: pointer;
+  vertical-align: 1px;
+}
+.msgVer.verOn { background: #0984e3; border-color: #0984e3; color: #fff; }
+.msgVer:disabled { opacity: 0.5; cursor: default; }
+.restart { margin-top: 14px; font-size: 13px; color: #636e72; }
+.restart summary { cursor: pointer; margin-bottom: 8px; }

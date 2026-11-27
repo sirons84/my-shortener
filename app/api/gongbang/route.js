@@ -1,8 +1,11 @@
 // 누리집 공방 — AI 로 HTML 한 장 짓기
 //
 // GET  → { allowed, limit, used, remaining, ready } 오늘 남은 횟수와 준비 상태
-// POST { prompt, table?: { url, name } } → AI 가 쓰는 글을 그대로 흘려보낸다(text/plain 스트림).
-//      첫 줄은 「곳간: 필요|없음」, 그 뒤에 ```html 코드 블록. 화면(app/gongbang)이 잘라 쓴다.
+// POST { prompt, table?: { url, name }, edit?: { html, history: string[] } }
+//      → AI 가 쓰는 글을 그대로 흘려보낸다(text/plain 스트림).
+//      첫 줄은 「곳간: 필요|없음」, 둘째 줄 「한 줄: …」, 그 뒤에 ```html 코드 블록. 화면(app/gongbang)이 잘라 쓴다.
+//      edit 가 있으면 「고치기」: 지금 판 HTML 과 지금까지 한 요청을 함께 보내 prompt 대로 고친 전체 HTML 을 받는다.
+//      (서버는 대화를 저장하지 않는다. 대화 기록은 화면이 들고 있다가 매번 보낸다.)
 //      중간에 문제가 생기면 스트림 끝에 [[공방오류:이유]] 를 붙인다.
 //
 // 외솔 등급·관리자만 쓸 수 있다(등급의 gongbang 한도가 0 이면 막힘). 하루 횟수는 lib/gongbang.js.
@@ -12,7 +15,8 @@ import { getUserFromRequest } from '../../../lib/apiAuth';
 import { getGongbangLimit } from '../../../lib/constants';
 import { rateLimit } from '../../../lib/rateLimit';
 import {
-  GONGBANG_MODEL, PROMPT_MAX_CHARS, usedToday, bumpUsage, buildInstructions, connectPrompt,
+  GONGBANG_MODEL, PROMPT_MAX_CHARS, EDIT_HTML_MAX, EDIT_HISTORY_MAX,
+  usedToday, bumpUsage, buildInstructions, connectPrompt, editInput,
 } from '../../../lib/gongbang';
 
 export const dynamic = 'force-dynamic';
@@ -81,6 +85,19 @@ export async function POST(req) {
     table = { url, name: name || '기록' };
   }
 
+  let edit = null;
+  if (body?.edit) {
+    const html = typeof body.edit.html === 'string' ? body.edit.html : '';
+    if (!html.includes('<') || html.length > EDIT_HTML_MAX) {
+      return NextResponse.json({ error: '고칠 HTML 이 없거나 너무 큽니다. 새로 지어 주세요.' }, { status: 400 });
+    }
+    const history = (Array.isArray(body.edit.history) ? body.edit.history : [])
+      .filter((h) => typeof h === 'string' && h.trim())
+      .slice(-EDIT_HISTORY_MAX)
+      .map((h) => h.trim().slice(0, 400));
+    edit = { html, history };
+  }
+
   const upstream = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: {
@@ -89,8 +106,8 @@ export async function POST(req) {
     },
     body: JSON.stringify({
       model: GONGBANG_MODEL,
-      instructions: buildInstructions({ table }),
-      input: table ? connectPrompt(prompt) : prompt,
+      instructions: buildInstructions({ table, edit: !!edit }),
+      input: edit ? editInput({ ...edit, ask: prompt }) : table ? connectPrompt(prompt) : prompt,
       store: false,
       stream: true,
     }),

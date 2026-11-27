@@ -1,7 +1,8 @@
 /* 파일 경로: app/gongbang/page.js — 누리집 공방 (보이는 주소 /공방)
    한 화면에서: 우리말로 부탁 → AI 가 HTML 짓기 → 미리보기 → 펴내기
    → (기록이 필요하면) 곳간 연결 → 곳간을 붙여 다시 짓기 → 다시 펴내기.
-   「고치기」(지금 판을 이어서 고치는 요청)는 아직 없다. 마음에 안 들면 요청을 바꿔 새로 짓는다.
+   다 지은 뒤에는 대화하듯 「고치기」를 이어 간다: 지금 판 HTML + 지금까지 한 요청 + 이번 요청을 보내
+   말한 부분만 고친 새 판을 받는다(멀티턴). 서버는 대화를 저장하지 않고 이 화면이 들고 있다가 매번 보낸다.
    펴내기는 /api/drop, 곳간은 /api/db 를 그대로 쓴다. AI 는 /api/gongbang. */
 "use client";
 
@@ -15,7 +16,13 @@ import TierBadge from "../../components/TierBadge";
 
 const SAVE_KEY = "gongbang:v1";
 const PROMPT_MAX = 2000;
-const MAX_VERSIONS = 6;
+const MAX_VERSIONS = 12;
+const HISTORY_SEND = 12; // 고치기 때 함께 보내는 지난 요청 수
+
+// 곳간을 붙일 때 고치기로 보내는 요청 (그동안 고친 내용은 그대로 둔다)
+const CONNECT_ASK = "이 누리집이 위 [기록 곳간 연동]의 표에 기록을 저장하고 읽도록 바꿔 줘. 화면과 기능은 그대로 두고 저장하는 부분만 바꿔. '기록 곳간이 연결되지 않았어요' 안내는 지워 줘. 첫 줄은 「곳간: 필요」로 써.";
+
+const EDIT_EXAMPLES = ["글자를 더 크게", "색을 더 밝고 귀엽게", "휴대폰에서도 보기 좋게", "버튼 누를 때 효과음"];
 
 const EXAMPLES = [
   { label: "모둠 점수판", needsDb: true, text: "우리 반 6모둠 점수판을 만들어 줘. 모둠 버튼을 누르고 +1, +2, -1 중 하나와 이유(발표, 협동, 정리)를 고르면 기록되고, 아래에 모둠별 합계 막대그래프가 보이게 해 줘. 교실 TV 에서도 잘 보이게 크게." },
@@ -37,6 +44,7 @@ const EXPIRY = [
 function parseAnswer(text) {
   const err = text.match(/\[\[공방오류:([^\]]*)\]\]/);
   const needs = text.match(/^\s*곳간\s*[:：]\s*(필요|없음)/m);
+  const note = text.match(/^\s*한\s*줄\s*[:：]\s*(.+)$/m);
   let html = "";
   const block = text.match(/```html\s*([\s\S]*?)```/i);
   if (block) html = block[1].trim();
@@ -47,6 +55,7 @@ function parseAnswer(text) {
   return {
     error: err ? err[1] : "",
     needsDb: needs ? needs[1] === "필요" : null,
+    note: note ? note[1].replace(/[」』]+$/, "").trim().slice(0, 120) : "",
     html,
     complete: /<\/html>\s*$/i.test(html),
   };
@@ -93,7 +102,9 @@ export default function GongbangPage() {
   const [prompt, setPrompt] = useState("");
   const [html, setHtml] = useState("");
   const [needsDb, setNeedsDb] = useState(null);
-  const [versions, setVersions] = useState([]); // [{ html, needsDb, withDb, at }]
+  const [versions, setVersions] = useState([]); // [{ html, needsDb, withDb, at, no }]
+  const [messages, setMessages] = useState([]); // [{ role: 'me'|'ai', text, at, no? }] 고치기 대화
+  const [ask, setAsk] = useState(""); // 고치기 입력
   const [table, setTable] = useState(null); // { id, url, name }
 
   const [code, setCode] = useState("");
@@ -112,6 +123,7 @@ export default function GongbangPage() {
   const [restored, setRestored] = useState(false);
 
   const abortRef = useRef(null);
+  const chatEndRef = useRef(null);
 
   const say = (msg) => {
     setFlash(msg);
@@ -163,6 +175,7 @@ export default function GongbangPage() {
         setHtml(saved.html || "");
         setNeedsDb(saved.needsDb ?? null);
         setVersions(Array.isArray(saved.versions) ? saved.versions : []);
+        setMessages(Array.isArray(saved.messages) ? saved.messages : []);
         setTable(saved.table || null);
         setCode(saved.code || "");
         setExpiry(saved.expiry || "365d");
@@ -180,37 +193,57 @@ export default function GongbangPage() {
     try {
       localStorage.setItem(
         SAVE_KEY,
-        JSON.stringify({ prompt, html, needsDb, versions, table, code, expiry, published, publishedHtml })
+        JSON.stringify({ prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml })
       );
     } catch {
       /* 저장 공간이 꽉 차면 이번 판은 건너뛴다 */
     }
-  }, [restored, prompt, html, needsDb, versions, table, code, expiry, published, publishedHtml]);
+  }, [restored, prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml]);
 
-  // ── 짓기 ────────────────────────────────────────────────
-  const build = async ({ withTable = null } = {}) => {
-    const text = prompt.trim();
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length, building]);
+
+  const curVer = versions.find((v) => v.html === html) || null;
+  const nextNo = (versions[0]?.no || versions.length) + 1;
+
+  // ── 짓기 · 고치기 ─────────────────────────────────────────
+  // editAsk 가 있으면 지금 판을 이어서 고친다. 없으면 처음 요청(prompt)으로 새로 짓는다.
+  const build = async ({ withTable = null, editAsk = "", label = "" } = {}) => {
+    const isEdit = !!editAsk && !!html;
+    const text = (isEdit ? editAsk : prompt).trim();
     if (!text) {
-      setError("만들고 싶은 것을 적어 주세요.");
+      setError(isEdit ? "어떻게 고칠지 적어 주세요." : "만들고 싶은 것을 적어 주세요.");
       return;
     }
+    // 곳간을 쓰는 판을 고치면 계속 곳간에 저장하게 한다
+    const useTable = withTable || (isEdit && curVer?.withDb ? table : null);
+    const baseNo = curVer?.no;
     setError("");
     setBuilding(true);
     setStreamInfo({ chars: 0, tail: "" });
+    const myMsg = { role: "me", text: label || text, at: Date.now() };
+    if (isEdit) setMessages((m) => [...m, myMsg]);
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
+      const history = isEdit
+        ? messages.filter((m) => m.role === "me" && !m.system).map((m) => m.text).slice(-HISTORY_SEND)
+        : [];
       const res = await fetch("/api/gongbang", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
-        body: JSON.stringify({ prompt: text, table: withTable ? { url: withTable.url, name: withTable.name } : undefined }),
+        body: JSON.stringify({
+          prompt: text,
+          table: useTable ? { url: useTable.url, name: useTable.name } : undefined,
+          edit: isEdit ? { html, history } : undefined,
+        }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error || "짓기에 실패했습니다.");
-        return;
+        throw new Error(data.error || "짓기에 실패했습니다.");
       }
 
       const remaining = res.headers.get("X-Gongbang-Remaining");
@@ -236,27 +269,43 @@ export default function GongbangPage() {
       all += dec.decode();
 
       const out = parseAnswer(all);
-      if (out.error) {
-        setError(out.error);
-        return;
-      }
-      if (!out.html || !out.complete) {
-        setError("AI 가 완성된 HTML 을 주지 않았습니다. 다시 지어 주세요.");
-        return;
-      }
+      if (out.error) throw new Error(out.error);
+      if (!out.html || !out.complete) throw new Error("AI 가 완성된 HTML 을 주지 않았습니다. 다시 해 주세요.");
 
-      const nextNeeds = withTable ? true : out.needsDb;
+      const nextNeeds = useTable ? true : out.needsDb;
+      const no = isEdit ? nextNo : 1;
+      const ver = { html: out.html, needsDb: nextNeeds, withDb: !!useTable, at: Date.now(), no };
       setHtml(out.html);
       setNeedsDb(nextNeeds);
-      setVersions((v) => [{ html: out.html, needsDb: nextNeeds, withDb: !!withTable, at: Date.now() }, ...v].slice(0, MAX_VERSIONS));
-      if (!code && !published) setCode(suggestCode(out.html, text));
-      say(withTable ? "곳간을 붙여 다시 지었습니다. 미리보기에서 저장해 보세요." : "다 지었습니다. 오른쪽에서 미리 써 보세요.");
+      const fromOld = isEdit && baseNo && baseNo !== versions[0]?.no ? ` (${baseNo}판에서 고침)` : "";
+      const aiMsg = { role: "ai", text: (out.note || (isEdit ? "고쳤습니다." : "지었습니다.")) + fromOld, at: Date.now(), no };
+      if (isEdit) {
+        setVersions((v) => [ver, ...v].slice(0, MAX_VERSIONS));
+        setMessages((m) => [...m, aiMsg]);
+        setAsk("");
+      } else {
+        // 새로 짓기는 대화를 처음부터
+        setVersions([ver]);
+        setMessages([{ role: "me", text, at: myMsg.at }, aiMsg]);
+        if (!published) setCode(suggestCode(out.html, text));
+      }
+      say(withTable ? "곳간을 붙였습니다. 미리보기에서 저장해 보세요." : isEdit ? `${no}판으로 고쳤습니다.` : "다 지었습니다. 오른쪽에서 써 보고, 고칠 점을 말해 주세요.");
     } catch (e) {
-      if (e.name !== "AbortError") setError("네트워크 오류가 났습니다. 다시 지어 주세요.");
+      if (e.name === "AbortError") {
+        if (isEdit) setMessages((m) => [...m, { role: "ai", text: "멈췄습니다. 지금 판은 그대로예요.", at: Date.now(), failed: true }]);
+      } else {
+        const msg = e.message === "Failed to fetch" ? "네트워크 오류가 났습니다. 다시 해 주세요." : e.message;
+        setError(msg);
+        if (isEdit) setMessages((m) => [...m, { role: "ai", text: `못 고쳤어요: ${msg}`, at: Date.now(), failed: true }]);
+      }
     } finally {
       setBuilding(false);
       abortRef.current = null;
     }
+  };
+
+  const sendAsk = () => {
+    if (!building && ask.trim()) build({ editAsk: ask });
   };
 
   const stop = () => abortRef.current?.abort();
@@ -309,14 +358,19 @@ export default function GongbangPage() {
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "동의를 저장하지 못했습니다.");
         setConsented(true);
       }
-      const name = (titleOf(html) || prompt.trim().slice(0, 20) || "공방 기록").slice(0, 40);
-      const res = await fetch("/api/db", { method: "POST", headers, body: JSON.stringify({ name }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "곳간 표를 만들지 못했습니다.");
-      const t = { id: data.table.id, url: data.table.url, name: data.table.name };
-      setTable(t);
+      // 이 작업에 이미 만든 표가 있으면 그대로 쓴다 (예전 판으로 돌아가 다시 붙일 때 표가 늘지 않게)
+      let t = table;
+      if (!t) {
+        const name = (titleOf(html) || prompt.trim().slice(0, 20) || "공방 기록").slice(0, 40);
+        const res = await fetch("/api/db", { method: "POST", headers, body: JSON.stringify({ name }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "곳간 표를 만들지 못했습니다.");
+        t = { id: data.table.id, url: data.table.url, name: data.table.name };
+        setTable(t);
+      }
       setConnecting(false);
-      await build({ withTable: t });
+      // 처음부터 다시 짓지 않고, 지금 판에 곳간만 붙여 고친다
+      await build({ withTable: t, editAsk: CONNECT_ASK, label: `🗄️ 곳간 「${t.name}」 연결` });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -331,6 +385,8 @@ export default function GongbangPage() {
     setHtml("");
     setNeedsDb(null);
     setVersions([]);
+    setMessages([]);
+    setAsk("");
     setTable(null);
     setCode("");
     setPublished("");
@@ -401,8 +457,8 @@ export default function GongbangPage() {
           <p className={css.sub}>말하면 뚝딱. 짓고, 써 보고, 바로 펴냅니다.</p>
         </div>
         <div className={css.headSide}>
-          <span className={css.quota} title="짓기·곳간 붙여 다시 짓기를 합친 오늘 남은 횟수">
-            오늘 남은 짓기 <strong>{remainingText}</strong>
+          <span className={css.quota} title="짓기·고치기·곳간 붙이기를 합친 오늘 남은 횟수">
+            오늘 남은 횟수 <strong>{remainingText}</strong>
           </span>
           <button type="button" className={css.ghost} onClick={reset} disabled={building}>새로 시작</button>
         </div>
@@ -415,40 +471,126 @@ export default function GongbangPage() {
       <div className={css.layout}>
         {/* 왼쪽: 부탁하기 · 펴내기 · 곳간 */}
         <section className={css.panel} aria-label="짓기">
-          <h2 className={css.step}><span>1</span> 무엇을 지을까요?</h2>
-          <div className={css.examples}>
-            {EXAMPLES.map((ex) => (
-              <button key={ex.label} type="button" className={css.chip} onClick={() => setPrompt(ex.text)} disabled={building}>
-                {ex.label}{ex.needsDb && <em>곳간</em>}
-              </button>
-            ))}
-          </div>
-          <textarea
-            className={css.prompt}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value.slice(0, PROMPT_MAX))}
-            placeholder={"예) 우리 반 6모둠 점수판을 만들어 줘. 모둠 버튼을 누르면 1점씩 올라가고, 교실 TV 에서 잘 보이게 크게."}
-            rows={7}
-            disabled={building}
-          />
-          <div className={css.row}>
-            <span className={css.count}>{prompt.length} / {PROMPT_MAX}</span>
-            {building ? (
-              <button type="button" className={css.secondary} onClick={stop}>멈추기</button>
-            ) : (
-              <button
-                type="button"
-                className={css.primary}
-                onClick={() => build({ withTable: table && needsDb ? table : null })}
-                disabled={!prompt.trim() || outOfTries || (status && !status.ready)}
-              >
-                {html ? "다시 짓기" : "짓기"}
-              </button>
-            )}
-          </div>
-          {html && !building && <p className={css.hint}>마음에 안 들면 요청을 바꿔 「다시 짓기」를 누르세요. 처음부터 새로 짓습니다.</p>}
+          {!html ? (
+            <>
+              <h2 className={css.step}><span>1</span> 무엇을 지을까요?</h2>
+              <div className={css.examples}>
+                {EXAMPLES.map((ex) => (
+                  <button key={ex.label} type="button" className={css.chip} onClick={() => setPrompt(ex.text)} disabled={building}>
+                    {ex.label}{ex.needsDb && <em>곳간</em>}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                className={css.prompt}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value.slice(0, PROMPT_MAX))}
+                placeholder={"예) 우리 반 6모둠 점수판을 만들어 줘. 모둠 버튼을 누르면 1점씩 올라가고, 교실 TV 에서 잘 보이게 크게."}
+                rows={7}
+                disabled={building}
+              />
+              <div className={css.row}>
+                <span className={css.count}>{prompt.length} / {PROMPT_MAX}</span>
+                {building ? (
+                  <button type="button" className={css.secondary} onClick={stop}>멈추기</button>
+                ) : (
+                  <button
+                    type="button"
+                    className={css.primary}
+                    onClick={() => build()}
+                    disabled={!prompt.trim() || outOfTries || (status && !status.ready)}
+                  >
+                    짓기
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className={css.step}><span>1</span> 말로 고치기</h2>
+              <div className={css.chat} aria-live="polite">
+                {messages.map((m, i) => (
+                  <div key={m.at + ":" + i} className={`${css.msg} ${m.role === "me" ? css.msgMe : css.msgAi} ${m.failed ? css.msgFail : ""}`}>
+                    {m.role === "ai" && m.no && (
+                      <button
+                        type="button"
+                        className={`${css.msgVer} ${versions.find((v) => v.no === m.no)?.html === html ? css.verOn : ""}`}
+                        onClick={() => {
+                          const v = versions.find((x) => x.no === m.no);
+                          if (v) { setHtml(v.html); setNeedsDb(v.needsDb); }
+                        }}
+                        disabled={building || !versions.some((v) => v.no === m.no)}
+                        title="이 판 보기"
+                      >
+                        {m.no}판
+                      </button>
+                    )}
+                    {m.text}
+                  </div>
+                ))}
+                {building && <div className={`${css.msg} ${css.msgAi}`}>✍️ {streamInfo.chars > 0 ? `고치는 중… ${streamInfo.chars.toLocaleString()}자` : "생각하는 중…"}</div>}
+                <div ref={chatEndRef} />
+              </div>
+              <div className={css.examples}>
+                {EDIT_EXAMPLES.map((t) => (
+                  <button key={t} type="button" className={css.chip} onClick={() => setAsk((a) => (a ? a + ", " : "") + t)} disabled={building}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                className={css.prompt}
+                value={ask}
+                onChange={(e) => setAsk(e.target.value.slice(0, PROMPT_MAX))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAsk(); }
+                }}
+                placeholder={"예) 제목을 더 크게 하고, 6모둠을 8모둠으로 늘려 줘."}
+                rows={3}
+                disabled={building}
+              />
+              <div className={css.row}>
+                <span className={css.count}>
+                  {curVer?.no ? `${curVer.no}판을 고칩니다` : ""} · Ctrl+Enter
+                </span>
+                {building ? (
+                  <button type="button" className={css.secondary} onClick={stop}>멈추기</button>
+                ) : (
+                  <button
+                    type="button"
+                    className={css.primary}
+                    onClick={sendAsk}
+                    disabled={!ask.trim() || outOfTries || (status && !status.ready)}
+                  >
+                    고치기
+                  </button>
+                )}
+              </div>
+              <details className={css.restart}>
+                <summary>처음 요청을 바꿔 새로 짓기</summary>
+                <textarea
+                  className={css.prompt}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value.slice(0, PROMPT_MAX))}
+                  rows={5}
+                  disabled={building}
+                />
+                <div className={css.row}>
+                  <span className={css.count}>지금까지의 대화는 지워지고 1판부터 다시 시작합니다.</span>
+                  <button
+                    type="button"
+                    className={css.secondary}
+                    onClick={() => build()}
+                    disabled={building || !prompt.trim() || outOfTries || (status && !status.ready)}
+                  >
+                    새로 짓기
+                  </button>
+                </div>
+              </details>
+            </>
+          )}
 
-          {building && (
+          {building && !html && (
             <div className={css.progress} aria-live="polite">
               <div className={css.spinner} aria-hidden="true" />
               <div>
@@ -487,7 +629,7 @@ export default function GongbangPage() {
               {(needsDb || table) && (
                 <>
                   <h2 className={css.step}><span>3</span> 기록 곳간</h2>
-                  {table && versions[0]?.withDb ? (
+                  {table && curVer?.withDb ? (
                     <div className={css.dbOn}>
                       <strong>✅ 곳간 연결됨</strong> 「{table.name}」
                       <p className={css.muted}>
@@ -498,8 +640,8 @@ export default function GongbangPage() {
                   ) : (
                     <div className={css.dbAsk}>
                       <p>
-                        이 누리집은 <strong>기록을 모아 두어야</strong> 제대로 쓸 수 있어요. 곳간을 연결하면 표를 만들고, 그 표에 저장하도록 다시 짓습니다.
-                        {!(status?.remaining === null) && " (짓기 1번 씀)"}
+                        이 누리집은 <strong>기록을 모아 두어야</strong> 제대로 쓸 수 있어요. 곳간을 연결하면 표를 만들고, 지금 판이 그 표에 저장하도록 고칩니다.
+                        {!(status?.remaining === null) && " (1번 씀)"}
                       </p>
                       {!consented && (
                         <label className={css.agree}>
@@ -515,22 +657,6 @@ export default function GongbangPage() {
                 </>
               )}
 
-              {versions.length > 1 && (
-                <div className={css.versions}>
-                  <span>이전 판</span>
-                  {versions.map((v, i) => (
-                    <button
-                      key={v.at}
-                      type="button"
-                      className={`${css.ver} ${v.html === html ? css.verOn : ""}`}
-                      onClick={() => { setHtml(v.html); setNeedsDb(v.needsDb); }}
-                      title={new Date(v.at).toLocaleString("ko-KR")}
-                    >
-                      {versions.length - i}{v.withDb ? " · 곳간" : ""}
-                    </button>
-                  ))}
-                </div>
-              )}
             </>
           )}
         </section>
@@ -540,11 +666,11 @@ export default function GongbangPage() {
           <div className={css.previewBar}>
             <span className={css.dots} aria-hidden="true"><i /><i /><i /></span>
             <span className={css.previewTitle}>{html ? titleOf(html) || "미리보기" : "미리보기"}</span>
-            {table && versions[0]?.withDb && html === versions[0]?.html && <span className={css.liveTag}>실제 곳간에 저장됨</span>}
+            {table && curVer?.withDb && <span className={css.liveTag}>실제 곳간에 저장됨</span>}
           </div>
           {html ? (
             <iframe
-              key={html.length + ":" + (versions[0]?.at || 0)}
+              key={(curVer?.at || 0) + ":" + html.length}
               className={css.preview}
               title="지은 누리집 미리보기"
               srcDoc={srcDoc}
