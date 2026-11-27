@@ -28,7 +28,7 @@ function fmtLimit(v) { return v === null || v === undefined ? '무제한' : Stri
 function TierCell({ user, token, onSaved }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [draft, setDraft] = useState({ urls: '', drops: '', db: '' });
+  const [draft, setDraft] = useState({ urls: '', drops: '', db: '', gongbang: '' });
   const admin = isAdmin(user.email);
   const base = TIERS[user.tier] || TIERS.basic;
   const custom = user.customLimits || {};
@@ -60,13 +60,13 @@ function TierCell({ user, token, onSaved }) {
 
   const startEdit = () => {
     const show = (k) => (Object.prototype.hasOwnProperty.call(custom, k) ? (custom[k] === null ? '무제한' : String(custom[k])) : '');
-    setDraft({ urls: show('urls'), drops: show('drops'), db: show('db') });
+    setDraft({ urls: show('urls'), drops: show('drops'), db: show('db'), gongbang: show('gongbang') });
     setEditing(true);
   };
 
   const saveLimits = () => {
     const limits = {};
-    for (const k of ['urls', 'drops', 'db']) {
+    for (const k of ['urls', 'drops', 'db', 'gongbang']) {
       const v = parse(draft[k]);
       if (v !== undefined) limits[k] = v;
     }
@@ -102,12 +102,13 @@ function TierCell({ user, token, onSaved }) {
             <input style={inputStyle} placeholder={fmtLimit(base.urls)} value={draft.urls} onChange={(e) => setDraft({ ...draft, urls: e.target.value })} title="URL" />
             <input style={inputStyle} placeholder={fmtLimit(base.drops)} value={draft.drops} onChange={(e) => setDraft({ ...draft, drops: e.target.value })} title="누리집" />
             <input style={inputStyle} placeholder={fmtLimit(base.db)} value={draft.db} onChange={(e) => setDraft({ ...draft, db: e.target.value })} title="곳간 표" />
+            <input style={inputStyle} placeholder={fmtLimit(base.gongbang)} value={draft.gongbang} onChange={(e) => setDraft({ ...draft, gongbang: e.target.value })} title="공방 하루 짓기 횟수 (0 = 사용 안 함)" />
             <button type="button" onClick={saveLimits} disabled={saving} style={smallBtn('#2563eb')}>{saving ? '저장 중' : '저장'}</button>
             <button type="button" onClick={() => setEditing(false)} disabled={saving} style={smallBtn('#9ca3af')}>취소</button>
           </span>
         ) : (
           <span style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
-            <span>URL {fmtLimit(user.limits?.urls)} · 누리집 {fmtLimit(user.limits?.drops)} · 곳간 {fmtLimit(user.limits?.db)}</span>
+            <span>URL {fmtLimit(user.limits?.urls)} · 누리집 {fmtLimit(user.limits?.drops)} · 곳간 {fmtLimit(user.limits?.db)} · 공방 {user.limits?.gongbang === 0 ? '없음' : `${fmtLimit(user.limits?.gongbang)}/일`}</span>
             {user.limits?.custom && (
               <span style={{ fontSize: '11px', backgroundColor: '#fef3c7', color: '#b45309', padding: '1px 6px', borderRadius: '10px' }}>개별</span>
             )}

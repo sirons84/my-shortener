@@ -18,6 +18,7 @@ const APP_ROUTES = [
   '/drop/guide',
   '/db/guide',
   '/baeumteo',
+  '/gongbang',
   '/auth/callback',
 ];
 
@@ -64,6 +65,11 @@ export function middleware(req) {
   // 여기서 막으면 리라이트한 요청이 다시 단축 주소 핸들러로 떨어진다.
   if (pathname.startsWith('/baeumteo/')) {
     return NextResponse.next();
+  }
+
+  // 누리집 공방: 주소는 /공방 으로 보여주고 내부 경로(/gongbang)로 넘긴다
+  if (decodedPath === '/공방' || decodedPath === '/공방/') {
+    return NextResponse.rewrite(new URL('/gongbang', req.url));
   }
 
   // 3. 외솔 배움터: 주소는 /배움터 로 보여주고 내부 경로로 넘긴다

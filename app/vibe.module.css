@@ -447,3 +447,34 @@
     font-size: 14px;
   }
 }
+
+/* ── 누리집 공방 들어가는 띠 ─────────────────────────── */
+.gongbang {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 22px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f5f0ff 0%, #eaf4ff 100%);
+  border: 1px solid #ddd2fb;
+  color: #2d3436;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+a.gongbang:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(109, 40, 217, 0.12); }
+.gongbangLocked { background: #f8fafc; border-color: #e2e8f0; cursor: default; }
+.gongbangLocked .gongbangText { color: #64748b; }
+.gongbangIcon { font-size: 28px; }
+.gongbangText { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gongbangText strong { font-size: 17px; }
+.gongbangTag {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 700;
+}
+.gongbangDesc { flex-basis: 100%; font-size: 14px; color: #636e72; }
+.gongbangGo { font-weight: 700; color: #6d28d9; white-space: nowrap; }

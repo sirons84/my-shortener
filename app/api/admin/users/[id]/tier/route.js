@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../../../../lib/supabaseAdmin';
 import { supabase } from '../../../../../../lib/supabaseClient';
-import { isAdmin, TIERS, getLimits, getTier, normalizeLimit } from '../../../../../../lib/constants';
+import { isAdmin, TIERS, getLimits, getTier, normalizeLimit, LIMIT_KEYS } from '../../../../../../lib/constants';
 
 // 관리자용: 회원 등급·개별 한도 바꾸기
-// PUT { tier?: 'vip'|'teacher'|'basic', limits?: { urls?, drops?, db? } | null }
+// PUT { tier?: 'vip'|'teacher'|'basic', limits?: { urls?, drops?, db?, gongbang? } | null }
 //   - tier: 등급 키. 관리자(ADMIN_EMAILS)는 항상 admin 이라 바꿀 수 없다.
 //   - limits: 개별 한도. 키가 있으면 그 값(null = 무제한)을 등급 기본값 대신 쓴다. null 을 보내면 개별 한도를 지운다.
 export const dynamic = 'force-dynamic';
 
-const LIMIT_KEYS = ['urls', 'drops', 'db'];
 
 export async function PUT(req, { params }) {
   const token = req.headers.get('authorization')?.split(' ')[1];

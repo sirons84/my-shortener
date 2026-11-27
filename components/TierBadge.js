@@ -23,7 +23,8 @@ export default function TierBadge({ user, size = 'sm' }) {
   if (!user) return null;
   const limits = getLimits(user);
   const tone = TONES[limits.tier] || TONES.basic;
-  const title = `${limits.label} 등급 · URL ${fmt(limits.urls)} · 누리집 ${fmt(limits.drops)} · 곳간 표 ${fmt(limits.db)}`;
+  const gongbang = limits.gongbang === 0 ? '' : ` · 공방 하루 ${limits.gongbang === null ? '무제한' : `${limits.gongbang}번`}`;
+  const title = `${limits.label} 등급 · URL ${fmt(limits.urls)} · 누리집 ${fmt(limits.drops)} · 곳간 표 ${fmt(limits.db)}${gongbang}`;
   return (
     <span
       title={title}

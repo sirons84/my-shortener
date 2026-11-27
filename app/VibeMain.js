@@ -5,16 +5,55 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
 import styles from "./page.module.css";
 import vibe from "./vibe.module.css";
 import DropMain from "./DropMain";
 import DbMain from "./DbMain";
+import { canUseGongbang } from "../lib/constants";
 
 const TABS = [
   { key: "drop", label: "누리집 펴내기", guide: "/drop/guide", hash: "" },
   { key: "db", label: "기록 곳간", guide: "/db/guide", hash: "#db", badge: "새 기능" },
 ];
+
+// 누리집 공방(외솔.한국/공방) 들어가는 띠. 외솔 등급·관리자에게만 열리고, 나머지에는 자물쇠로 보인다.
+function GongbangBanner() {
+  const supabase = createClientComponentClient();
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => setUser(session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user ?? null));
+    return () => listener?.subscription.unsubscribe();
+  }, [supabase]);
+
+  if (user === undefined) return null;
+  const open = !!user && canUseGongbang(user);
+
+  const body = (
+    <>
+      <span className={vibe.gongbangIcon} aria-hidden="true">{open ? "🛠️" : "🔒"}</span>
+      <span className={vibe.gongbangText}>
+        <strong>누리집 공방</strong>
+        <span className={vibe.gongbangTag}>외솔 등급 전용</span>
+        <span className={vibe.gongbangDesc}>
+          {open
+            ? "말하면 뚝딱. AI 가 짓고, 펴내기·곳간 연결까지 한 화면에서."
+            : "AI 에게 부탁해 짓고 바로 펴내는 한 화면 작업실. 외솔 등급 선생님께 열려 있습니다."}
+        </span>
+      </span>
+      {open && <span className={vibe.gongbangGo} aria-hidden="true">들어가기 →</span>}
+    </>
+  );
+
+  return open ? (
+    <Link href="/공방" className={vibe.gongbang}>{body}</Link>
+  ) : (
+    <div className={`${vibe.gongbang} ${vibe.gongbangLocked}`} aria-disabled="true">{body}</div>
+  );
+}
 
 export default function VibeMain() {
   const [tab, setTab] = useState("drop");
@@ -62,6 +101,8 @@ export default function VibeMain() {
           만든 HTML 한 장은 <strong>누리집 펴내기</strong>(홈페이지 배포)로 한글 주소에 올리고,
           그 누리집이 남기는 기록은 <strong>기록 곳간</strong>(클라우드 DB)에 쌓습니다.
         </p>
+
+        <GongbangBanner />
 
         <div className={vibe.tabs} role="tablist" aria-label="말로 짓는 누리집 도구">
           {TABS.map((t) => (
