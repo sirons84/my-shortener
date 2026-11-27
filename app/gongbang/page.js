@@ -284,10 +284,14 @@ export default function GongbangPage() {
         setMessages((m) => [...m, aiMsg]);
         setAsk("");
       } else {
-        // 새로 짓기는 대화를 처음부터
+        // 새로 짓기는 새 작업: 대화·펴낸 주소·곳간 표를 모두 처음부터
+        // (앞 작업의 주소로 다시 펴내 덮어쓰거나, 앞 작업의 표에 섞여 저장되지 않게)
         setVersions([ver]);
         setMessages([{ role: "me", text, at: myMsg.at }, aiMsg]);
-        if (!published) setCode(suggestCode(out.html, text));
+        setPublished("");
+        setPublishedHtml("");
+        setTable(null);
+        setCode(suggestCode(out.html, text));
       }
       say(withTable ? "곳간을 붙였습니다. 미리보기에서 저장해 보세요." : isEdit ? `${no}판으로 고쳤습니다.` : "다 지었습니다. 오른쪽에서 써 보고, 고칠 점을 말해 주세요.");
     } catch (e) {
@@ -576,7 +580,7 @@ export default function GongbangPage() {
                   disabled={building}
                 />
                 <div className={css.row}>
-                  <span className={css.count}>지금까지의 대화는 지워지고 1판부터 다시 시작합니다.</span>
+                  <span className={css.count}>새 작업으로 1판부터 시작합니다. 이미 펴낸 누리집과 곳간 표는 그대로 남고, 주소는 새로 정합니다.</span>
                   <button
                     type="button"
                     className={css.secondary}
