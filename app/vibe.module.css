@@ -478,3 +478,16 @@ a.gongbang:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(109,
 }
 .gongbangDesc { flex-basis: 100%; font-size: 14px; color: #636e72; }
 .gongbangGo { font-weight: 700; color: #6d28d9; white-space: nowrap; }
+
+/* 누리집 갤러리 바로가기 (공방 띠 아래) */
+.galleryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -10px 0 20px;
+  font-size: 14px;
+  color: #636e72;
+  text-decoration: none;
+}
+.galleryLink strong { color: #0984e3; }
+.galleryLink:hover strong { text-decoration: underline; }

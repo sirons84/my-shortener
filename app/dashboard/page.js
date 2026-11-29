@@ -352,6 +352,23 @@ export default function Dashboard() {
     }
   };
 
+  // 누리집 갤러리에 올리기·내리기
+  const handleGallery = async (code, gallery) => {
+    const token = await getToken();
+    const res = await fetch('/api/drop', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ code, gallery }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setMyDrops((prev) => prev.map((d) => (d.code === code ? { ...d, in_gallery: data.in_gallery } : d)));
+      showToast('success', gallery ? '누리집 갤러리에 올렸습니다.' : '누리집 갤러리에서 내렸습니다.');
+    } else {
+      showToast('error', data.error || '바꾸지 못했습니다.');
+    }
+  };
+
   // ── 렌더 ──────────────────────────────────────────────
   if (loading) return (
     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
@@ -603,6 +620,23 @@ export default function Dashboard() {
                     <FiTrash2 style={{ marginRight: '5px' }} /> 내리기
                   </button>
                 </div>
+
+                {drop.in_gallery !== undefined && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', fontSize: '14px', color: '#374151', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={!!drop.in_gallery}
+                      onChange={(e) => handleGallery(drop.code, e.target.checked)}
+                      style={{ width: '17px', height: '17px', accentColor: '#2563eb' }}
+                    />
+                    <span>
+                      <strong>누리집 갤러리에 올리기</strong>
+                      <span style={{ color: '#6b7280', marginLeft: '6px' }}>
+                        {drop.in_gallery ? <Link href="/갤러리" target="_blank" style={{ color: '#2563eb' }}>갤러리에서 보기</Link> : '다른 선생님들이 보고 참고할 수 있어요'}
+                      </span>
+                    </span>
+                  </label>
+                )}
               </div>
             );
           })}

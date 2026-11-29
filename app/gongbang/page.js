@@ -26,7 +26,9 @@ const EDIT_EXAMPLES = ["글자를 더 크게", "색을 더 밝고 귀엽게", "�
 
 const EXAMPLES = [
   { label: "모둠 점수판", needsDb: true, text: "우리 반 6모둠 점수판을 만들어 줘. 모둠 버튼을 누르고 +1, +2, -1 중 하나와 이유(발표, 협동, 정리)를 고르면 기록되고, 아래에 모둠별 합계 막대그래프가 보이게 해 줘. 교실 TV 에서도 잘 보이게 크게." },
-  { label: "학급 투표", needsDb: true, text: "학급 투표 앱을 만들어 줘. 질문은 '이번 주 금요일 체육 시간에 할 활동은?'이고 선택지는 피구, 발야구, 줄넘기, 자유놀이야. 학생은 번호(1~28)와 선택지를 고르고 제출해. 결과 화면은 10초마다 새로 읽어서 막대그래프로 보여 줘." },
+  { label: "투표함", needsDb: true, text: "학급 투표함을 만들어 줘. 질문은 '이번 주 금요일 체육 시간에 할 활동은?'이고 선택지는 피구, 발야구, 줄넘기, 자유놀이야. 학생은 번호(1~28)와 선택지를 고르고 제출해. 같은 번호가 다시 내면 마지막 표만 세. 결과 화면은 10초마다 새로 읽어서 막대그래프로 보여 주고, 선생님이 '결과 가리기'를 누르면 막대를 가려 줘." },
+  { label: "낱말 구름", needsDb: true, text: "낱말 구름(워드클라우드) 누리집을 만들어 줘. 질문은 '우정 하면 떠오르는 낱말은?'이야. 학생은 낱말을 3개까지 적어 보내. 결과 화면은 10초마다 새로 읽어서, 많이 나온 낱말일수록 크고 진하게 가운데 모아 보여 줘. 낱말 끝의 조사(은, 는, 이, 가, 을, 를, 에, 의, 도, 와, 과)는 떼고 같은 낱말로 세. 외부 라이브러리 없이 만들어 줘." },
+  { label: "생각 담벼락", needsDb: true, text: "생각 담벼락 누리집을 만들어 줘. 맨 위에 질문 '오늘 배운 것 가운데 가장 기억에 남는 것은?'이 크게 있고, 학생은 이름(또는 번호)과 한두 문장을 적고 색깔(노랑, 분홍, 하늘, 연두)을 골라 붙여. 붙인 글은 포스트잇 모양 카드로 담벼락에 쌓이고, 10초마다 새로 읽어 새 카드가 나타나. 교실 TV 에 띄우기 좋게." },
   { label: "칭찬 포인트", needsDb: true, text: "우리 반(25명) 칭찬 포인트 앱을 만들어 줘. 번호 버튼(1~25)과 칭찬 이유(발표, 도움, 정리, 배려, 기타)를 고르고 '칭찬하기'를 누르면 기록돼. 아래에 번호별 합계 순위표가 보이게." },
   { label: "가정통신문", needsDb: false, text: "다음 주 현장체험학습 가정통신문 누리집을 만들어 줘. 날짜는 12월 5일(금), 장소는 울산과학관, 준비물은 도시락·물·필기도구, 출발 9시 학교 운동장. 학부모가 휴대폰으로 보기 좋게, 준비물은 체크리스트로." },
   { label: "발표 순서 뽑기", needsDb: false, text: "발표 순서 뽑기를 만들어 줘. 1번부터 24번까지 중 빠진 번호를 끌 수 있고, '뽑기'를 누르면 두근두근 효과 뒤에 순서가 차례로 나와. 교실 TV 에 띄우기 좋게 크게." },
@@ -115,6 +117,8 @@ export default function GongbangPage() {
   const [building, setBuilding] = useState(false);
   const [streamInfo, setStreamInfo] = useState({ chars: 0, tail: "" });
   const [publishing, setPublishing] = useState(false);
+  const [gallery, setGallery] = useState(false); // 누리집 갤러리에 올리기
+  const [publishedGallery, setPublishedGallery] = useState(false); // 마지막으로 펴낼 때 갤러리 상태
   const [connecting, setConnecting] = useState(false);
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
@@ -211,6 +215,8 @@ export default function GongbangPage() {
         setExpiry(saved.expiry || "365d");
         setPublished(saved.published || "");
         setPublishedHtml(saved.publishedHtml || "");
+        setGallery(!!saved.gallery);
+        setPublishedGallery(!!saved.publishedGallery);
       }
     } catch {
       /* 저장소를 못 쓰면 새로 시작 */
@@ -223,12 +229,12 @@ export default function GongbangPage() {
     try {
       localStorage.setItem(
         SAVE_KEY,
-        JSON.stringify({ prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml })
+        JSON.stringify({ prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery })
       );
     } catch {
       /* 저장 공간이 꽉 차면 이번 판은 건너뛴다 */
     }
-  }, [restored, prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml]);
+  }, [restored, prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: "nearest" });
@@ -359,7 +365,7 @@ export default function GongbangPage() {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
         // 같은 주소를 이미 내가 쓰고 있으면 /api/drop 이 알아서 교체한다
-        body: JSON.stringify({ code: c, html, expiry, replaceCode: published && published !== c ? published : undefined }),
+        body: JSON.stringify({ code: c, html, expiry, gallery, replaceCode: published && published !== c ? published : undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -369,7 +375,9 @@ export default function GongbangPage() {
       setPublished(data.code);
       setCode(data.code);
       setPublishedHtml(html);
-      say(data.replaced ? "다시 펴냈습니다. 같은 주소에 새 판이 올라갔습니다." : "펴냈습니다! 주소를 학생들에게 나눠 주세요.");
+      setPublishedGallery(!!data.inGallery);
+      const where = data.inGallery ? " 누리집 갤러리에도 올렸습니다." : "";
+      say((data.replaced ? "다시 펴냈습니다. 같은 주소에 새 판이 올라갔습니다." : "펴냈습니다! 주소를 학생들에게 나눠 주세요.") + where);
     } catch {
       setError("네트워크 오류가 났습니다.");
     } finally {
@@ -670,8 +678,15 @@ export default function GongbangPage() {
                   {EXPIRY.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
-              <button type="button" className={css.primary} onClick={publish} disabled={publishing || (!!published && !dirty && published === code)}>
-                {publishing ? "펴내는 중…" : published ? (dirty || published !== code ? "다시 펴내기" : "펴냄 ✓") : "펴내기"}
+              <label className={css.galleryCheck}>
+                <input type="checkbox" checked={gallery} onChange={(e) => setGallery(e.target.checked)} />
+                <span>
+                  <strong>누리집 갤러리에 올리기</strong>
+                  <small>다른 선생님들이 <Link href="/갤러리" target="_blank">외솔.한국/갤러리</Link>에서 보고 참고할 수 있어요.</small>
+                </span>
+              </label>
+              <button type="button" className={css.primary} onClick={publish} disabled={publishing || (!!published && !dirty && published === code && gallery === publishedGallery)}>
+                {publishing ? "펴내는 중…" : published ? (dirty || published !== code || gallery !== publishedGallery ? "다시 펴내기" : "펴냄 ✓") : "펴내기"}
               </button>
               {published && (
                 <div className={css.done}>

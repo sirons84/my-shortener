@@ -1,0 +1,181 @@
+/* 파일 경로: app/gallery/gallery.module.css — 누리집 갤러리 */
+
+.page {
+  max-width: 1368px;
+  margin: 0 auto;
+  padding: 28px 30px 56px;
+  color: #2d3436;
+  word-break: keep-all;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.title { margin: 0; font-size: 30px; font-weight: 800; }
+.sub { margin: 6px 0 0; color: #636e72; line-height: 1.6; }
+.headLinks { display: flex; gap: 8px; flex-wrap: wrap; }
+.primary, .secondary {
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.primary { background: #0984e3; color: #fff; }
+.primary:hover { background: #0770c2; }
+.secondary { background: #fff; color: #0984e3; border: 1px solid #b9d9f5; }
+.secondary:hover { background: #f1f8ff; }
+
+.tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.sorts { display: flex; gap: 6px; }
+.sort, .sortOn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #dfe6e9;
+  background: #fff;
+  font-size: 13.5px;
+  cursor: pointer;
+  color: #636e72;
+}
+.sortOn { background: #2d3436; border-color: #2d3436; color: #fff; font-weight: 700; }
+.search { display: flex; gap: 6px; }
+.search input {
+  width: 220px;
+  padding: 8px 12px;
+  border: 1px solid #dfe6e9;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.search button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #636e72;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #e8edf2;
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.card:hover { box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1); transform: translateY(-2px); }
+
+/* 미리보기: 1200px 너비로 그린 화면을 1/4 로 줄여 보여 준다 */
+.thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #f4f6f8;
+  border-bottom: 1px solid #eef1f4;
+}
+.thumb iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%;
+  height: 400%;
+  border: 0;
+  transform: scale(0.25);
+  transform-origin: 0 0;
+  pointer-events: none;
+  background: #fff;
+}
+.noThumb {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b2bec3;
+  font-size: 13px;
+}
+
+.meta { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #2d3436;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name:hover { color: #0984e3; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.addr {
+  font-size: 13px;
+  color: #0984e3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid #dfe6e9;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  color: #636e72;
+  cursor: pointer;
+}
+.copy:hover { background: #f4f6f8; }
+.small { display: flex; gap: 10px; font-size: 12px; color: #95a5a6; }
+
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+  border: 1px dashed #dfe6e9;
+  border-radius: 16px;
+  background: #fff;
+}
+.empty p { margin: 0 0 6px; }
+.muted { color: #95a5a6; font-size: 14px; }
+.error { color: #d63031; }
+
+.more { display: flex; justify-content: center; margin-top: 24px; }
+.more button {
+  padding: 10px 22px;
+  border: 1px solid #dfe6e9;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 40px; }
+  .title { font-size: 24px; }
+  .search { width: 100%; }
+  .search input { flex: 1; width: auto; }
+}

@@ -402,6 +402,47 @@
   color: #b2734a;
 }
 
+/* ZIP 에 쪽이 여러 개일 때 첫 화면 고르기 */
+.zipPick {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid #ffd8a8;
+  border-radius: 12px;
+  background: #fff8ef;
+  font-size: 14px;
+  color: #5a4632;
+}
+.zipPick p { margin: 0 0 10px; }
+.zipPickList { display: flex; flex-wrap: wrap; gap: 8px; }
+.zipPickList button {
+  padding: 7px 12px;
+  border: 1px solid #f0b37e;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.zipPickList button:hover { background: #ffe9d2; }
+
+/* 누리집 갤러리에 올리기 */
+.galleryCheck {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #e3e8ef;
+  border-radius: 12px;
+  background: #fafcff;
+  cursor: pointer;
+  text-align: left;
+}
+.galleryCheck input { width: 18px; height: 18px; margin-top: 2px; accent-color: #0984e3; flex: none; }
+.galleryCheck span { display: flex; flex-direction: column; gap: 3px; }
+.galleryCheck strong { font-size: 15px; color: #2d3436; }
+.galleryCheck small { font-size: 12.5px; color: #636e72; line-height: 1.5; }
+.galleryCheck a { color: #0984e3; font-weight: 600; }
+
 /* 코드 붙여넣기 */
 .dropPaste {
   margin-top: 14px;

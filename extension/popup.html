@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>외솔.한국 주소 줄이기</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" width="24" height="24">
+    <h1>외솔.한국 주소 줄이기</h1>
+  </header>
+
+  <section id="form">
+    <div class="page">
+      <div id="pageTitle" class="title">이 페이지</div>
+      <div id="pageUrl" class="url"></div>
+    </div>
+
+    <label class="field">
+      <span>원하는 이름 <em>(비우면 알아서 지어요)</em></span>
+      <div class="addr"><b>외솔.한국/</b><input id="code" maxlength="30" placeholder="우리반" autocomplete="off"></div>
+    </label>
+
+    <label class="field">
+      <span>유지 기간</span>
+      <select id="expiry"></select>
+    </label>
+
+    <button id="go" type="button">한글 주소로 줄이기</button>
+    <p id="error" class="error" role="alert"></p>
+  </section>
+
+  <section id="done" hidden>
+    <p class="ok">줄였어요! 주소를 복사해 두었습니다.</p>
+    <div class="result"><a id="short" target="_blank" rel="noreferrer"></a></div>
+    <div class="row">
+      <button id="copy" type="button">다시 복사</button>
+      <button id="again" type="button" class="ghost">다른 이름으로</button>
+    </div>
+  </section>
+
+  <footer id="who"></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

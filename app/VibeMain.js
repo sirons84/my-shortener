@@ -102,6 +102,9 @@ export default function VibeMain() {
         </p>
 
         <GongbangBanner />
+        <Link href="/갤러리" className={vibe.galleryLink}>
+          🖼️ 다른 선생님들이 펴낸 누리집 보기 <strong>누리집 갤러리 →</strong>
+        </Link>
 
         <div className={vibe.tabs} role="tablist" aria-label="말로 짓는 누리집 도구">
           {TABS.map((t) => (

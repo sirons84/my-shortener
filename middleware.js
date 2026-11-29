@@ -19,6 +19,7 @@ const APP_ROUTES = [
   '/db/guide',
   '/baeumteo',
   '/gongbang',
+  '/gallery',
   '/auth/callback',
 ];
 
@@ -70,6 +71,11 @@ export function middleware(req) {
   // 누리집 공방: 주소는 /공방 으로 보여주고 내부 경로(/gongbang)로 넘긴다
   if (decodedPath === '/공방' || decodedPath === '/공방/') {
     return NextResponse.rewrite(new URL('/gongbang', req.url));
+  }
+
+  // 누리집 갤러리: 주소는 /갤러리
+  if (decodedPath === '/갤러리' || decodedPath === '/갤러리/') {
+    return NextResponse.rewrite(new URL('/gallery', req.url));
   }
 
   // 3. 외솔 배움터: 주소는 /배움터 로 보여주고 내부 경로로 넘긴다

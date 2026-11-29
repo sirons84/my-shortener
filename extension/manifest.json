@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "외솔.한국 — 한글 주소 줄이기",
+  "short_name": "외솔.한국",
+  "version": "1.0.0",
+  "description": "보고 있는 페이지를 외솔.한국 한글 주소로 바로 줄입니다. 학생들이 헷갈리지 않는 짧은 우리말 주소.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "이 페이지를 외솔.한국 주소로 줄이기",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["activeTab", "contextMenus", "cookies", "storage"],
+  "host_permissions": ["https://xn--im4bl3g.xn--3e0b707e/*"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "이 페이지를 외솔.한국 주소로 줄이기"
+    }
+  }
+}

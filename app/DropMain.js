@@ -12,8 +12,11 @@ import styles from "./page.module.css";
 import PrefixedInput from "../components/PrefixedInput";
 import StyledSelect from "../components/StyledSelect";
 import SubmitButton from "../components/SubmitButton";
+import { openZip, inlineZip } from "../lib/zipToHtml";
 
-const MAX_BYTES = 1024 * 1024; // 1MB — 서버(lib/drop.js)와 동일
+const MAX_BYTES = 3 * 1024 * 1024; // 3MB — 서버(lib/drop.js)와 동일
+const MAX_ZIP_BYTES = 20 * 1024 * 1024; // ZIP 은 합친 뒤 3MB 이하면 된다
+const byteLength = (text) => new TextEncoder().encode(text).length;
 
 const expiryOptions = [
   { value: "30d", label: "1개월" },
@@ -40,6 +43,10 @@ export default function DropMain({ embedded = false } = {}) {
   const [html, setHtml] = useState("");
   const [fileName, setFileName] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [zipPick, setZipPick] = useState(null); // 여러 쪽이 든 ZIP: 첫 화면을 고르게 한다
+  const [reading, setReading] = useState(false);
+  const [gallery, setGallery] = useState(false); // 누리집 갤러리에 올리기
+  const [galleryOn, setGalleryOn] = useState(false); // 방금 펴낸 페이지가 갤러리에 올라갔는지
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -60,8 +67,10 @@ export default function DropMain({ embedded = false } = {}) {
       const data = await res.json();
       setDrops(data.drops || []);
       if (data.limit !== undefined) setLimit(data.limit);
+      return data.drops || [];
     } catch {
       /* 조회 실패는 무시하고 새로 펴낼 수 있게 둔다 */
+      return [];
     }
   }, [getToken]);
 
@@ -73,7 +82,7 @@ export default function DropMain({ embedded = false } = {}) {
       const { data: { user: found } } = await supabase.auth.getUser();
       if (!alive) return;
       setUser(found ?? null);
-      if (found) await loadDrops();
+      const list = found ? await loadDrops() : [];
       if (!alive) return;
 
       // 대시보드 「다른 파일로 교체」에서 ?replace=<주소> 로 들어오면 그 페이지를 교체 대상으로 미리 고른다
@@ -81,6 +90,7 @@ export default function DropMain({ embedded = false } = {}) {
       if (found && wanted) {
         setReplaceCode(wanted);
         setCode(wanted);
+        setGallery(!!list.find((d) => d.code === wanted)?.in_gallery);
         document.getElementById("vibe")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     })();
@@ -106,29 +116,70 @@ export default function DropMain({ embedded = false } = {}) {
   const atLimit = limit !== null && drops.length >= limit;
 
   // ── 파일 읽기 ───────────────────────────────────────────
+  // 읽은 HTML 을 펴낼 내용으로 두고, 주소가 비어 있으면 파일 이름으로 채운다
+  const takeHtml = (text, name) => {
+    const bytes = byteLength(text);
+    if (bytes > MAX_BYTES) {
+      setError(`누리집이 너무 큽니다. (${(bytes / 1024 / 1024).toFixed(1)}MB · 최대 3MB) 그림 크기를 줄여 보세요.`);
+      return;
+    }
+    setHtml(text);
+    setFileName(name);
+    setError("");
+    if (!code) {
+      const base = name.replace(/\.(html?|htm|zip)$/i, "").replace(/[^\p{L}\p{N}_-]/gu, "-");
+      setCode(base.slice(0, 30));
+    }
+  };
+
   const readFile = async (file) => {
     if (!file) return;
     // 같은 이름의 파일을 다시 골라도 onChange 가 울리도록 입력값을 비운다
     // (교체할 때 고친 파일을 같은 이름으로 다시 올리는 경우가 많다)
     if (fileInputRef.current) fileInputRef.current.value = "";
+    setZipPick(null);
+
+    // ZIP: HTML·CSS·JS·그림을 한 장으로 합친다. 첫 화면은 알아서 고르고, 애매할 때만 묻는다.
+    if (/\.zip$/i.test(file.name)) {
+      if (file.size > MAX_ZIP_BYTES) {
+        setError("ZIP 파일이 너무 큽니다. (최대 20MB)");
+        return;
+      }
+      setReading(true);
+      setError("");
+      try {
+        const opened = await openZip(file);
+        if (opened.entry) takeHtml(await inlineZip(opened, opened.entry), file.name);
+        else setZipPick({ opened, pages: opened.pages, name: file.name });
+      } catch (e) {
+        setError(e.message || "ZIP 파일을 읽지 못했습니다.");
+      } finally {
+        setReading(false);
+      }
+      return;
+    }
 
     if (!/\.(html?|htm)$/i.test(file.name)) {
-      setError("HTML 파일(.html)만 올릴 수 있습니다.");
+      setError("HTML 파일이나 ZIP 파일을 올려 주세요.");
       return;
     }
     if (file.size > MAX_BYTES) {
-      setError("파일이 너무 큽니다. (최대 1MB)");
+      setError("파일이 너무 큽니다. (최대 3MB)");
       return;
     }
+    takeHtml(await file.text(), file.name);
+  };
 
-    const text = await file.text();
-    setHtml(text);
-    setFileName(file.name);
-    setError("");
-
-    if (!code) {
-      const base = file.name.replace(/\.(html?|htm)$/i, "").replace(/[^\p{L}\p{N}_-]/gu, "-");
-      setCode(base.slice(0, 30));
+  const pickZipPage = async (page) => {
+    if (!zipPick) return;
+    setReading(true);
+    try {
+      takeHtml(await inlineZip(zipPick.opened, page), zipPick.name);
+      setZipPick(null);
+    } catch (e) {
+      setError(e.message || "ZIP 파일을 읽지 못했습니다.");
+    } finally {
+      setReading(false);
     }
   };
 
@@ -142,6 +193,7 @@ export default function DropMain({ embedded = false } = {}) {
   const startReplace = (targetCode) => {
     setReplaceCode(targetCode);
     setCode(targetCode);
+    setGallery(!!drops.find((d) => d.code === targetCode)?.in_gallery);
     setError("");
     setPublished("");
   };
@@ -176,7 +228,7 @@ export default function DropMain({ embedded = false } = {}) {
       const res = await fetch("/api/drop", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ code: code.trim(), html, expiry, replaceCode: replaceCode || undefined }),
+        body: JSON.stringify({ code: code.trim(), html, expiry, replaceCode: replaceCode || undefined, gallery }),
       });
       const data = await res.json();
 
@@ -186,6 +238,7 @@ export default function DropMain({ embedded = false } = {}) {
       }
 
       setPublished(data.code);
+      setGalleryOn(!!data.inGallery);
       setHtml("");
       setFileName("");
       setReplaceCode("");
@@ -210,7 +263,7 @@ export default function DropMain({ embedded = false } = {}) {
   const body = (
     <>
         <p className={styles.dropIntro}>
-          <strong>HTML 파일 한 장</strong>을 아래에 끌어다 놓으면,
+          <strong>HTML 파일</strong>(여러 파일이면 ZIP 으로 묶어서)을 아래에 끌어다 놓으면,
           <strong> 외솔.한국 주소로 바로 펴내</strong> 드립니다.
           따로 서버를 빌리거나 프로그램을 설치할 필요 없이,
           학급 안내장·학습 자료·설문 페이지를 주소 하나로 나눠 보세요.
@@ -256,20 +309,33 @@ export default function DropMain({ embedded = false } = {}) {
           >
             <span className={styles.dropZoneIcon} aria-hidden="true">📄</span>
             <span className={styles.dropZoneText}>
-              {fileName || "여기에 HTML 파일을 끌어다 놓으세요"}
+              {reading ? "파일을 읽는 중…" : fileName || "여기에 HTML 파일을 끌어다 놓으세요"}
             </span>
-            <span className={styles.dropZoneHint}>클릭해서 파일 선택 · 최대 1MB</span>
+            <span className={styles.dropZoneHint}>클릭해서 파일 선택 · HTML 또는 ZIP · 최대 3MB</span>
             <span className={styles.dropMobileNote}>
               휴대폰에서는 파일 올리기가 어려울 수 있어요. 컴퓨터에서 펴내 주세요.
             </span>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".html,.htm,text/html"
+              accept=".html,.htm,.zip,text/html,application/zip"
               onChange={(e) => readFile(e.target.files?.[0])}
               style={{ display: "none" }}
             />
           </div>
+
+          {zipPick && (
+            <div className={styles.zipPick}>
+              <p>이 묶음에는 쪽이 여러 개 있어요. <strong>첫 화면</strong>으로 쓸 쪽을 골라 주세요.</p>
+              <div className={styles.zipPickList}>
+                {zipPick.pages.map((page) => (
+                  <button key={page} type="button" onClick={() => pickZipPage(page)} disabled={reading}>
+                    {page}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <details className={styles.dropPaste}>
             <summary className={styles.dropPasteSummary}>파일 대신 코드를 붙여넣기</summary>
@@ -313,8 +379,19 @@ export default function DropMain({ embedded = false } = {}) {
             </div>
           </div>
 
+          <label className={styles.galleryCheck}>
+            <input type="checkbox" checked={gallery} onChange={(e) => setGallery(e.target.checked)} />
+            <span>
+              <strong>누리집 갤러리에 올리기</strong>
+              <small>
+                다른 선생님들이 <Link href="/갤러리" target="_blank" rel="noreferrer">외솔.한국/갤러리</Link>에서
+                보고 참고할 수 있어요. 대시보드에서 언제든 내릴 수 있습니다.
+              </small>
+            </span>
+          </label>
+
           <SubmitButton
-            disabled={loading}
+            disabled={loading || reading}
             label={replaceCode ? "교체하기" : "펴내기"}
             loadingLabel="펴내는 중..."
             showCharacter={false}
@@ -330,7 +407,11 @@ export default function DropMain({ embedded = false } = {}) {
               <strong>{displayUrl(published)}</strong>
             </p>
             <p style={{ marginBottom: "4px", fontSize: "13px", color: "#636e72" }}>
-              주소를 아는 사람만 볼 수 있고, 검색에는 나오지 않습니다.
+              {galleryOn ? (
+                <>누리집 갤러리에도 올렸습니다. <Link href="/갤러리" target="_blank" rel="noreferrer">갤러리에서 보기</Link></>
+              ) : (
+                "주소를 아는 사람만 볼 수 있고, 검색에는 나오지 않습니다."
+              )}
             </p>
 
             <div className={styles.actionRow}>

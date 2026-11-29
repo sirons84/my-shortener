@@ -11,6 +11,10 @@ import { DROP_MAX_BYTES, getDropOrigin, calculateDropExpiry } from '../../../lib
 import { rateLimit } from '../../../lib/rateLimit';
 
 const DROP_FIELDS = 'code, title, size_bytes, view_count, is_blocked, expires_at, created_at, updated_at';
+const GALLERY_FIELDS = ', in_gallery, gallery_at';
+
+// 갤러리 칸(supabase/migrations/011)을 아직 안 만든 DB 에서도 펴내기는 그대로 되게 한다
+const missingColumn = (error) => error && (error.code === '42703' || /in_gallery|gallery_at/.test(error.message || ''));
 
 /** Authorization 헤더로 사용자 확인 */
 async function getUser(req) {
@@ -37,11 +41,14 @@ export async function GET(req) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
 
-  const { data, error } = await supabaseAdmin
+  const list = (fields) => supabaseAdmin
     .from('drops')
-    .select(DROP_FIELDS)
+    .select(fields)
     .eq('user_id', user.id)
     .order('created_at', { ascending: true });
+
+  let { data, error } = await list(DROP_FIELDS + GALLERY_FIELDS);
+  if (missingColumn(error)) ({ data, error } = await list(DROP_FIELDS));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -73,7 +80,7 @@ export async function POST(req) {
     return NextResponse.json({ error: '잘못된 요청입니다.' }, { status: 400 });
   }
 
-  const { code: rawCode, html, expiry, replaceCode } = body || {};
+  const { code: rawCode, html, expiry, replaceCode, gallery } = body || {};
 
   // 1. 주소 검증
   const codeResult = validateCustomCode(rawCode);
@@ -111,10 +118,9 @@ export async function POST(req) {
   //    - replaceCode 를 보냈으면 그 페이지를 교체 (주소도 바꿀 수 있다)
   //    - 아니면 같은 주소를 이미 내가 쓰고 있을 때 그 페이지를 교체
   //    - 둘 다 아니면 새로 펴내기 (개수 한도 확인)
-  const { data: mine, error: listError } = await supabaseAdmin
-    .from('drops')
-    .select('id, code')
-    .eq('user_id', user.id);
+  const mineQuery = (fields) => supabaseAdmin.from('drops').select(fields).eq('user_id', user.id);
+  let { data: mine, error: listError } = await mineQuery('id, code, in_gallery, gallery_at');
+  if (missingColumn(listError)) ({ data: mine, error: listError } = await mineQuery('id, code'));
 
   if (listError) {
     return NextResponse.json({ error: '저장 중 오류가 발생했습니다.' }, { status: 500 });
@@ -144,10 +150,24 @@ export async function POST(req) {
     expires_at: calculateDropExpiry(expiry),
     updated_at: new Date().toISOString(),
   };
+  // 갤러리: 고르면 올리고(처음 올린 시각은 그대로), 안 고르면 내린다.
+  // gallery 를 안 보낸 요청(예전 화면)은 지금 상태를 그대로 둔다.
+  if (typeof gallery === 'boolean') {
+    payload.in_gallery = gallery;
+    payload.gallery_at = gallery ? (target?.in_gallery && target.gallery_at) || new Date().toISOString() : null;
+  }
 
-  const { error } = target
-    ? await supabaseAdmin.from('drops').update(payload).eq('id', target.id)
-    : await supabaseAdmin.from('drops').insert(payload);
+  const save = (row) => (target
+    ? supabaseAdmin.from('drops').update(row).eq('id', target.id)
+    : supabaseAdmin.from('drops').insert(row));
+
+  let inGallery = typeof gallery === 'boolean' ? gallery : !!target?.in_gallery;
+  let { error } = await save(payload);
+  if (missingColumn(error)) {
+    const { in_gallery, gallery_at, ...rest } = payload;
+    ({ error } = await save(rest));
+    inGallery = false;
+  }
 
   if (error) {
     // 유니크 위반(동시 요청 등)
@@ -158,7 +178,31 @@ export async function POST(req) {
     return NextResponse.json({ error: '저장 중 오류가 발생했습니다.' }, { status: 500 });
   }
 
-  return NextResponse.json({ code, replaced: !!target });
+  return NextResponse.json({ code, replaced: !!target, inGallery });
+}
+
+// ── 갤러리에 올리기 / 내리기 (대시보드) ────────────────────
+export async function PATCH(req) {
+  const user = await getUser(req);
+  if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+
+  const { code, gallery } = await req.json().catch(() => ({}));
+  if (!code) return NextResponse.json({ error: '주소를 지정해주세요.' }, { status: 400 });
+
+  const { data, error } = await supabaseAdmin
+    .from('drops')
+    .update({ in_gallery: !!gallery, gallery_at: gallery ? new Date().toISOString() : null })
+    .eq('user_id', user.id)
+    .eq('code', code)
+    .select('code, in_gallery, gallery_at')
+    .maybeSingle();
+
+  if (missingColumn(error)) {
+    return NextResponse.json({ error: '갤러리가 아직 준비되지 않았습니다.' }, { status: 503 });
+  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!data) return NextResponse.json({ error: '내 누리집이 아닙니다.' }, { status: 404 });
+  return NextResponse.json(data);
 }
 
 // ── 내리기 ───────────────────────────────────────────────
