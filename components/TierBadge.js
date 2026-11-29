@@ -1,6 +1,6 @@
 'use client';
 
-import { getLimits } from '../lib/constants';
+import { getLimits, tierUntil } from '../lib/constants';
 
 // 등급별 배지 색 (관리자 → 외솔 → 한국 → 연수 → 교원 → 일반)
 const TONES = {
@@ -8,6 +8,7 @@ const TONES = {
   vvip:     { bg: '#ede9fe', fg: '#6d28d9' },
   vip:      { bg: '#dbeafe', fg: '#1d4ed8' },
   training: { bg: '#dcfce7', fg: '#15803d' },
+  ssam:     { bg: '#fff1e6', fg: '#c2410c' },
   teacher:  { bg: '#e0f2fe', fg: '#0369a1' },
   basic:    { bg: '#f3f4f6', fg: '#4b5563' },
 };
@@ -24,7 +25,9 @@ export default function TierBadge({ user, size = 'sm' }) {
   const limits = getLimits(user);
   const tone = TONES[limits.tier] || TONES.basic;
   const gongbang = limits.gongbang === 0 ? '' : ` · 공방 하루 ${limits.gongbang === null ? '무제한' : `${limits.gongbang}번`}`;
-  const title = `${limits.label} 등급 · URL ${fmt(limits.urls)} · 누리집 ${fmt(limits.drops)} · 곳간 표 ${fmt(limits.db)}${gongbang}`;
+  const until = tierUntil(user);
+  const untilText = until ? ` (~${new Date(until).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })})` : '';
+  const title = `${limits.label} 등급${untilText} · URL ${fmt(limits.urls)} · 누리집 ${fmt(limits.drops)} · 곳간 표 ${fmt(limits.db)}${gongbang}`;
   return (
     <span
       title={title}

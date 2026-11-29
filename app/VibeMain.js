@@ -37,21 +37,20 @@ function GongbangBanner() {
       <span className={vibe.gongbangIcon} aria-hidden="true">{open ? "🛠️" : "🔒"}</span>
       <span className={vibe.gongbangText}>
         <strong>누리집 공방</strong>
-        <span className={vibe.gongbangTag}>외솔 등급 전용</span>
+        <span className={vibe.gongbangTag}>외솔·쌤동네 등급</span>
         <span className={vibe.gongbangDesc}>
           {open
             ? "말하면 뚝딱. AI 가 짓고, 펴내기·곳간 연결까지 한 화면에서."
-            : "AI 에게 부탁해 짓고 바로 펴내는 한 화면 작업실. 외솔 등급 선생님께 열려 있습니다."}
+            : "AI 에게 부탁해 짓고 바로 펴내는 한 화면 작업실. 연수 수강 코드가 있으면 들어가서 넣어 주세요."}
         </span>
       </span>
       {open && <span className={vibe.gongbangGo} aria-hidden="true">들어가기 →</span>}
     </>
   );
 
-  return open ? (
-    <Link href="/공방" className={vibe.gongbang}>{body}</Link>
-  ) : (
-    <div className={`${vibe.gongbang} ${vibe.gongbangLocked}`} aria-disabled="true">{body}</div>
+  // 잠겨 있어도 공방 입구로 보낸다 (그곳에서 수강 코드를 넣을 수 있다)
+  return (
+    <Link href="/공방" className={`${vibe.gongbang} ${open ? "" : vibe.gongbangLocked}`}>{body}</Link>
   );
 }
 

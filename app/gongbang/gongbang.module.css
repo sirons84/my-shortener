@@ -409,3 +409,19 @@
 .msgVer:disabled { opacity: 0.5; cursor: default; }
 .restart { margin-top: 14px; font-size: 13px; color: #636e72; }
 .restart summary { cursor: pointer; margin-bottom: 8px; }
+
+/* ── 수강 코드 ─────────────────────────────────────── */
+.redeem { margin: 18px 0; padding: 16px; border-radius: 16px; background: #fff7ed; text-align: left; }
+.redeem label { display: block; margin-bottom: 8px; font-weight: 700; color: #9a3412; }
+.redeem > div { display: flex; gap: 8px; }
+.redeem input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.redeem .primary { min-width: 0; }

@@ -122,6 +122,10 @@ export default function GongbangPage() {
   const [copied, setCopied] = useState(false);
   const [restored, setRestored] = useState(false);
 
+  const [redeemInput, setRedeemInput] = useState("");
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemMsg, setRedeemMsg] = useState("");
+
   const abortRef = useRef(null);
   const chatEndRef = useRef(null);
 
@@ -165,6 +169,32 @@ export default function GongbangPage() {
       }
     })();
   }, [user, loadStatus, token]);
+
+  // ── 수강 코드 넣기 → 등급을 받으면 세션을 새로 받아 화면을 연다 ──
+  const redeem = async () => {
+    setRedeeming(true);
+    setRedeemMsg("");
+    try {
+      const res = await fetch("/api/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify({ code: redeemInput }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "코드를 확인하지 못했습니다.");
+      // 로그인 정보(app_metadata)에 새 등급이 담기도록 세션을 새로 받는다
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed?.session?.user) setUser(refreshed.session.user);
+      await loadStatus();
+      setRedeemInput("");
+      const until = data.until ? new Date(data.until).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
+      say(`${data.label} 등급이 되었습니다${until ? ` (${until}까지)` : ""}. 공방을 써 보세요!`);
+    } catch (e) {
+      setRedeemMsg(e.message);
+    } finally {
+      setRedeeming(false);
+    }
+  };
 
   // ── 하던 작업 이어 하기 (이 브라우저에만) ─────────────────
   useEffect(() => {
@@ -426,6 +456,7 @@ export default function GongbangPage() {
           <div className={css.gateIcon} aria-hidden="true">🛠️</div>
           <h1>누리집 공방</h1>
           <p>우리말로 부탁하면 누리집을 짓고, 외솔.한국 주소로 바로 펴냅니다.</p>
+          <p className={css.muted}>연수 수강 코드를 받으셨다면 가입·로그인한 뒤 이 화면에서 넣어 주세요.</p>
           <Link href="/login" className={css.primary}>선생님 로그인</Link>
         </div>
       </div>
@@ -437,10 +468,30 @@ export default function GongbangPage() {
       <div className={css.page}>
         <div className={css.gate}>
           <div className={css.gateIcon} aria-hidden="true">🔒</div>
-          <h1>누리집 공방은 외솔 등급 전용입니다</h1>
+          <h1>누리집 공방은 외솔·쌤동네 등급에서 열립니다</h1>
           <p>
             지금 등급: <TierBadge user={user} size="md" />
           </p>
+          <form
+            className={css.redeem}
+            onSubmit={(e) => { e.preventDefault(); redeem(); }}
+          >
+            <label htmlFor="redeem-code">연수 수강 코드가 있나요?</label>
+            <div>
+              <input
+                id="redeem-code"
+                value={redeemInput}
+                onChange={(e) => setRedeemInput(e.target.value)}
+                placeholder="강사에게 받은 코드"
+                autoComplete="off"
+                maxLength={40}
+              />
+              <button type="submit" className={css.primary} disabled={redeeming || !redeemInput.trim()}>
+                {redeeming ? "확인 중…" : "코드 넣기"}
+              </button>
+            </div>
+            {redeemMsg && <p className={css.error} role="alert">{redeemMsg}</p>}
+          </form>
           <p className={css.muted}>
             공방이 열리기 전에도 「말로 짓는 누리집」에서 AI 로 만든 HTML 을 펴내고 곳간에 연결할 수 있습니다.
           </p>
@@ -456,7 +507,7 @@ export default function GongbangPage() {
       <header className={css.head}>
         <div>
           <h1 className={css.title}>
-            🛠️ 누리집 공방 <span className={css.badge}>외솔 전용</span>
+            🛠️ 누리집 공방 <TierBadge user={user} size="md" />
           </h1>
           <p className={css.sub}>말하면 뚝딱. 짓고, 써 보고, 바로 펴냅니다.</p>
         </div>

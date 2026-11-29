@@ -49,7 +49,7 @@ export async function POST(req) {
 
   const st = status(user);
   if (!st.allowed) {
-    return NextResponse.json({ error: '누리집 공방은 외솔 등급 전용입니다.' }, { status: 403 });
+    return NextResponse.json({ error: '누리집 공방은 외솔·쌤동네 등급에서 쓸 수 있습니다.' }, { status: 403 });
   }
   if (!st.ready) {
     return NextResponse.json({ error: '누리집 공방이 아직 준비 중입니다. (AI 연결 전)' }, { status: 503 });

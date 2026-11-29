@@ -24,6 +24,117 @@ function formatBytes(n) {
 // 한도 숫자 표기 (null = 무제한)
 function fmtLimit(v) { return v === null || v === undefined ? '무제한' : String(v); }
 
+// ISO 시각 → 2027. 5. 29.
+function fmtDate(iso) { return iso ? new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) : ''; }
+
+// 수강 코드 관리 — 연수생이 /공방 에서 코드를 넣으면 등급을 기간 동안 받는다 (lib/redeem.js)
+function RedeemCodes({ token }) {
+  const [codes, setCodes] = useState(null);
+  const [form, setForm] = useState({ code: '', tier: 'ssam', months: '6', closes: '', max: '', note: '' });
+  const [busy, setBusy] = useState(false);
+
+  const call = async (method, body) => {
+    const res = await fetch('/api/admin/codes', {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '실패했습니다.');
+    return data;
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    call('GET').then(setCodes).catch((e) => { setCodes([]); alert(e.message); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      setCodes(await call('POST', {
+        ...form,
+        months: Number(form.months),
+        // 마감일은 그날 끝(한국 시간)까지
+        closes: form.closes ? `${form.closes}T23:59:59+09:00` : null,
+        max: form.max === '' ? null : Number(form.max),
+      }));
+      setForm({ ...form, code: '', note: '' });
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const patch = async (code, body, ask) => {
+    if (ask && !window.confirm(ask)) return;
+    try { setCodes(await call('PATCH', { code, ...body })); } catch (e) { alert(e.message); }
+  };
+
+  const input = { padding: '7px 9px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' };
+  const tiers = TIER_ORDER.filter((t) => t !== 'admin');
+
+  return (
+    <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)', marginBottom: '30px' }}>
+      <h2 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '6px', color: '#1f2937' }}>🎟️ 수강 코드</h2>
+      <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#6b7280' }}>
+        연수에서 코드를 알려 주면, 연수생이 가입한 뒤 <b>외솔.한국/공방</b> 에서 코드를 넣고 등급을 받습니다.
+        기간이 끝나면 넣기 전 등급으로 돌아갑니다. 관리자·외솔 등급에는 적용되지 않습니다.
+      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px' }}>
+        <input style={{ ...input, width: '150px' }} placeholder="코드 (예: 쌤동네2612)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+        <select style={input} value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value })}>
+          {tiers.map((t) => <option key={t} value={t}>{TIERS[t].label}</option>)}
+        </select>
+        <label style={{ fontSize: '13px' }}>
+          <input style={{ ...input, width: '52px' }} value={form.months} onChange={(e) => setForm({ ...form, months: e.target.value })} /> 개월
+        </label>
+        <label style={{ fontSize: '13px' }}>
+          입력 마감 <input type="date" style={input} value={form.closes} onChange={(e) => setForm({ ...form, closes: e.target.value })} />
+        </label>
+        <label style={{ fontSize: '13px' }}>
+          정원 <input style={{ ...input, width: '64px' }} placeholder="제한 없음" value={form.max} onChange={(e) => setForm({ ...form, max: e.target.value })} />
+        </label>
+        <input style={{ ...input, width: '160px' }} placeholder="메모 (예: 12월 쌤동네 Zoom)" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+        <button type="button" onClick={create} disabled={busy || !form.code.trim()} style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', backgroundColor: '#2563eb', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+          {busy ? '만드는 중…' : '코드 만들기'}
+        </button>
+      </div>
+      {codes === null ? (
+        <p style={{ fontSize: '13px', color: '#9ca3af' }}>불러오는 중…</p>
+      ) : codes.length === 0 ? (
+        <p style={{ fontSize: '13px', color: '#9ca3af' }}>아직 만든 코드가 없습니다.</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr style={{ textAlign: 'left', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>
+              <th style={{ padding: '6px' }}>코드</th><th>등급·기간</th><th>입력 마감</th><th>사용</th><th>메모</th><th>상태</th><th />
+            </tr>
+          </thead>
+          <tbody>
+            {codes.map((c) => (
+              <tr key={c.code} style={{ borderBottom: '1px solid #f3f4f6', opacity: c.active ? 1 : 0.5 }}>
+                <td style={{ padding: '8px 6px', fontWeight: 700, fontFamily: 'monospace' }}>{c.code}</td>
+                <td>{TIERS[c.tier]?.label || c.tier} · {c.months}개월</td>
+                <td>{c.closes ? fmtDate(c.closes) : '없음'}</td>
+                <td>{c.used || 0}{c.max ? ` / ${c.max}` : ''}명</td>
+                <td style={{ color: '#6b7280' }}>{c.note}</td>
+                <td>{c.active ? '켜짐' : '꺼짐'}</td>
+                <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                  <button type="button" onClick={() => patch(c.code, { active: !c.active })} style={{ ...input, cursor: 'pointer', marginRight: '6px' }}>{c.active ? '끄기' : '켜기'}</button>
+                  <button type="button" onClick={() => patch(c.code, { remove: true }, `「${c.code}」 코드를 지울까요? 이미 받은 등급은 그대로 남습니다.`)} style={{ ...input, cursor: 'pointer', color: '#dc2626' }}>지우기</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 // 사용자 목록의 「등급」「한도」 칸. 등급 select + 개별 한도 입력(빈칸 = 등급 기본, "무제한" = 무제한)
 function TierCell({ user, token, onSaved }) {
   const [editing, setEditing] = useState(false);
@@ -92,6 +203,11 @@ function TierCell({ user, token, onSaved }) {
               <option key={t} value={t}>{TIERS[t].label}</option>
             ))}
           </select>
+        )}
+        {!admin && user.tierUntil && (
+          <div style={{ fontSize: '11px', color: '#b45309', marginTop: '3px' }} title="이날이 지나면 이전 등급으로 돌아갑니다">
+            ~{fmtDate(user.tierUntil)}
+          </div>
         )}
       </td>
       <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', fontSize: '13px', color: '#374151' }}>
@@ -188,7 +304,7 @@ export default function AdminPage() {
   }, []);
 
   const applyTierSaved = (id, data) => {
-    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, tier: data.tier, limits: data.limits, customLimits: data.customLimits } : u)));
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, tier: data.tier, limits: data.limits, customLimits: data.customLimits, tierUntil: data.tierUntil } : u)));
   };
 
   const filteredUsers = users.filter(u =>
@@ -512,6 +628,8 @@ export default function AdminPage() {
         </button>
       </div>
 
+      <RedeemCodes token={token} />
+
       {/* 사용자 목록 */}
       <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
@@ -522,7 +640,7 @@ export default function AdminPage() {
             <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#6b7280' }}>
               등급 기본 한도 (URL · 누리집 · 곳간 표):{' '}
               {TIER_ORDER.map((t) => `${TIERS[t].label} ${fmtLimit(TIERS[t].urls)}·${fmtLimit(TIERS[t].drops)}·${fmtLimit(TIERS[t].db)}`).join(' / ')}
-              {' '}· 등급을 안 정한 계정은 @usedu.ai.kr·울산 소속이면 울산, 아니면 일반
+              {' '}· 쌤동네는 6개월 기한 · 등급을 안 정한 계정은 @usedu.ai.kr·울산 소속이면 울산, 아니면 일반
             </p>
           </div>
           <input
