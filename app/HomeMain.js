@@ -15,7 +15,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import TierBadge from '../components/TierBadge';
 
-import { FiShare2, FiDownload, FiChrome } from 'react-icons/fi';
+import { FiShare2, FiDownload } from 'react-icons/fi';
 import styles from "./page.module.css";
 import InfoSidebar from "../components/InfoSidebar";
 import StyledInput from "../components/StyledInput";
@@ -253,19 +253,6 @@ export default function HomeMain() {
           <SubmitButton disabled={loading} />
         </form>
 
-        {/* 크롬 웹 스토어 설치 버튼 — 확장프로그램은 컴퓨터 크롬용이라 좁은 화면에서는 숨긴다 */}
-        <div className={styles.extRow}>
-          <a
-            className={styles.extBtn}
-            href="https://chromewebstore.google.com/detail/bgdcghlbioommfmpnoaebbcfcajbnlnp"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FiChrome size={18} aria-hidden="true" />
-            <span>크롬에 추가</span>
-          </a>
-          <span className={styles.extHint}>보고 있는 누리집을 단추 한 번으로 한글 주소로 줄입니다.</span>
-        </div>
 
         {error && <div style={{ color: 'red', textAlign: 'center', marginTop: '15px' }}>{error}</div>}
         {loading && <div style={{ textAlign: 'center', marginTop: '20px', fontWeight: '600' }}>생성 중...</div>}

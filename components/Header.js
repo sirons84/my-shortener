@@ -6,6 +6,7 @@ import Image from 'next/image';
 import styles from './Header.module.css';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import TierBadge from './TierBadge';
+import { FiChrome } from 'react-icons/fi';
 
 export default function Header() {
   // 로그인 화면·본문과 같은 클라이언트를 써야 쿠키에 든 세션을 읽는다.
@@ -57,6 +58,18 @@ export default function Header() {
         <div className={styles.authContainer}>
           {/* 배움터는 자기 껍데기를 쓰므로, 들어가는 길은 여기 하나뿐이다 */}
           <Link href="/배움터" className={styles.navLink}>외솔 배움터</Link>
+
+          {/* 크롬 웹 스토어 설치 — 확장프로그램은 컴퓨터 크롬용이라 좁은 화면에서는 숨긴다 */}
+          <a
+            href="https://chromewebstore.google.com/detail/bgdcghlbioommfmpnoaebbcfcajbnlnp"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${styles.navLink} ${styles.extLink}`}
+            title="보고 있는 누리집을 단추 한 번으로 한글 주소로 줄이는 크롬 확장프로그램"
+          >
+            <FiChrome size={17} aria-hidden="true" />
+            크롬에 추가
+          </a>
 
           {user ? (
             <>

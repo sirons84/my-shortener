@@ -43,6 +43,13 @@
   text-underline-offset: 0.2em;
 }
 
+/* 크롬 웹 스토어 설치 링크: 아이콘 + 글자 */
+.extLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* "나의 URL" / "우리아이 로그인" 버튼 */
 .myUrlButton {
   background-color: #FFFFFF;
@@ -108,5 +115,10 @@
   .logoutButton {
     padding: 8px 12px;
     font-size: 14px;
+  }
+
+  /* 확장프로그램은 컴퓨터 크롬용 */
+  .extLink {
+    display: none;
   }
 }
