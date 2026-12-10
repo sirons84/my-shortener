@@ -1,0 +1,160 @@
+/* 파일 경로: components/ExtensionGuide.module.css — 크롬 확장프로그램 안내(코치 마크) */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+/* 누르면 닫히는 투명 바탕 (흐림은 .hole 의 그림자가 맡는다) */
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.hole {
+  position: fixed;
+  border-radius: 99px;
+  box-shadow: 0 0 0 9999px rgba(18, 34, 46, 0.62);
+  outline: 3px solid #ffe14d;
+  outline-offset: 0;
+  cursor: pointer;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { outline-width: 3px; }
+  50% { outline-width: 6px; }
+}
+
+.card {
+  position: fixed;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px 24px 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  color: #2d3436;
+  animation: rise 0.25s ease-out;
+}
+
+.card:focus { outline: none; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #636e72;
+  cursor: pointer;
+}
+
+.x:hover { background: #f1f2f6; }
+
+.kicker {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0984e3;
+}
+
+.title {
+  margin: 0 36px 14px 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.sub {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #636e72;
+}
+
+.list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.list li + li { margin-top: 4px; }
+
+.list kbd {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid #ced6e0;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: #f8f9fb;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.install {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 13px 16px;
+  border-radius: 99px;
+  background: #0984e3;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.install:hover { background: #0773c7; }
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.actions button {
+  flex: 1;
+  padding: 10px 4px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #636e72;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.actions button:hover {
+  background: #f1f2f6;
+  color: #2d3436;
+}
+
+.x:focus-visible,
+.install:focus-visible,
+.actions button:focus-visible {
+  outline: 3px solid #0984e3;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hole, .card { animation: none; }
+}

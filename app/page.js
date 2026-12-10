@@ -5,6 +5,7 @@ import BuilderIntro from './BuilderIntro'; // 「말로 짓는 누리집이란?�
 import VibeMain from './VibeMain'; // 말로 짓는 누리집: 누리집 펴내기 / 기록 곳간 탭
 import HomeStats from '../components/HomeStats';
 import BookRecommendations from '../components/BookRecommendations';
+import ExtensionGuide from '../components/ExtensionGuide'; // 첫 화면 크롬 확장프로그램 안내
 import { getRecommendedBooks } from '../lib/books';
 
 // 5분 캐시 (관리자 저장 시에는 revalidatePath로 즉시 갱신)
@@ -15,6 +16,7 @@ export default async function Home() {
 
   return (
     <>
+      <ExtensionGuide />
       <HomeMain />
       <BuilderIntro />
       <VibeMain />

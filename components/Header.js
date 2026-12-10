@@ -61,6 +61,7 @@ export default function Header() {
 
           {/* 크롬 웹 스토어 설치 — 확장프로그램은 컴퓨터 크롬용이라 좁은 화면에서는 숨긴다 */}
           <a
+            id="ext-install-link"
             href="https://chromewebstore.google.com/detail/bgdcghlbioommfmpnoaebbcfcajbnlnp"
             target="_blank"
             rel="noopener noreferrer"
