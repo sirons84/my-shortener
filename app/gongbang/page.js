@@ -15,6 +15,14 @@ import css from "./gongbang.module.css";
 import TierBadge from "../../components/TierBadge";
 
 const SAVE_KEY = "gongbang:v1";
+// 작업 기록: 지난 작업을 모아 둔다 (하던 작업은 SAVE_KEY, 지난 작업들은 여기).
+// 계정(/api/gongbang/works)에도 저장해 다른 컴퓨터에서 이어서 할 수 있다.
+// 계정 저장이 안 되는 동안에는 이 브라우저에만 남는다.
+const WORKS_KEY = "gongbang:works:v1";
+const WORKS_API = "/api/gongbang/works";
+const MAX_WORKS = 30;
+const PUSH_DELAY = 1500; // 바뀐 뒤 이만큼 잠잠하면 계정에 올린다
+const WORK_VERSIONS = 4; // 기록에는 최근 판만 남긴다 (저장 공간 아끼기)
 const PROMPT_MAX = 2000;
 const MAX_VERSIONS = 12;
 const HISTORY_SEND = 12; // 고치기 때 함께 보내는 지난 요청 수
@@ -84,6 +92,54 @@ function previewDoc(html) {
   return STORAGE_SHIM + html;
 }
 
+// ── 작업 기록 (이 브라우저의 localStorage) ───────────────────
+function readWorks() {
+  try {
+    const list = JSON.parse(localStorage.getItem(WORKS_KEY) || "[]");
+    return Array.isArray(list)
+      ? list.filter((w) => w && w.id && w.data?.html).map((w) => ({ ...w, meta: w.meta || metaOf(w.data) }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+// 본문이 있는 작업만 이 브라우저에 적는다 (본문이 계정에만 있는 작업은 목록을 받을 때 다시 온다).
+// 저장 공간이 모자라면 가장 오래된 작업부터 덜어 내며 다시 적는다.
+function writeWorks(list) {
+  let rest = list.filter((w) => w.data).slice(0, MAX_WORKS);
+  for (;;) {
+    try {
+      localStorage.setItem(WORKS_KEY, JSON.stringify(rest));
+      return;
+    } catch {
+      if (rest.length <= 1) return;
+      rest = rest.slice(0, -1);
+    }
+  }
+}
+
+// 목록에 보일 것만 추린다 (계정에도 이 모양으로 간다)
+function metaOf(data) {
+  return { no: data?.versions?.[0]?.no || 1, published: data?.published || "", table: !!data?.table };
+}
+
+function newWorkId() {
+  return `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function workTitle(data) {
+  return titleOf(data.html || "") || (data.prompt || "").replace(/\s+/g, " ").trim().slice(0, 30) || "이름 없는 작업";
+}
+
+function whenText(at) {
+  try {
+    return new Date(at).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
 function hostName() {
   if (typeof window === "undefined") return "외솔.한국";
   const host = window.location.hostname;
@@ -125,12 +181,21 @@ export default function GongbangPage() {
   const [flash, setFlash] = useState("");
   const [copied, setCopied] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [workId, setWorkId] = useState(""); // 지금 작업의 기록 번호
+  // 작업 기록 [{ id, title, at, meta, data?, owner, synced }] — data 가 없으면 본문이 계정에만 있는 작업
+  const [works, setWorks] = useState([]);
+  const [cloud, setCloud] = useState(null); // 계정 저장: null 아직 모름 · true 됨 · false 안 됨
+  const [opening, setOpening] = useState(""); // 본문을 받아 오는 중인 작업 번호
+  const [showWorks, setShowWorks] = useState(false);
 
   const [redeemInput, setRedeemInput] = useState("");
   const [redeeming, setRedeeming] = useState(false);
   const [redeemMsg, setRedeemMsg] = useState("");
 
   const abortRef = useRef(null);
+  const worksRef = useRef([]);
+  const workIdRef = useRef("");
+  const pushTimer = useRef(null);
   const chatEndRef = useRef(null);
 
   const say = (msg) => {
@@ -201,22 +266,31 @@ export default function GongbangPage() {
   };
 
   // ── 하던 작업 이어 하기 (이 브라우저에만) ─────────────────
+  const applyWork = (saved) => {
+    setPrompt(saved.prompt || "");
+    setHtml(saved.html || "");
+    setNeedsDb(saved.needsDb ?? null);
+    setVersions(Array.isArray(saved.versions) ? saved.versions : []);
+    setMessages(Array.isArray(saved.messages) ? saved.messages : []);
+    setTable(saved.table || null);
+    setCode(saved.code || "");
+    setExpiry(saved.expiry || "365d");
+    setPublished(saved.published || "");
+    setPublishedHtml(saved.publishedHtml || "");
+    setGallery(!!saved.gallery);
+    setPublishedGallery(!!saved.publishedGallery);
+  };
+
   useEffect(() => {
     try {
+      const savedWorks = readWorks();
+      worksRef.current = savedWorks;
+      setWorks(savedWorks);
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
       if (saved) {
-        setPrompt(saved.prompt || "");
-        setHtml(saved.html || "");
-        setNeedsDb(saved.needsDb ?? null);
-        setVersions(Array.isArray(saved.versions) ? saved.versions : []);
-        setMessages(Array.isArray(saved.messages) ? saved.messages : []);
-        setTable(saved.table || null);
-        setCode(saved.code || "");
-        setExpiry(saved.expiry || "365d");
-        setPublished(saved.published || "");
-        setPublishedHtml(saved.publishedHtml || "");
-        setGallery(!!saved.gallery);
-        setPublishedGallery(!!saved.publishedGallery);
+        applyWork(saved);
+        // 기록 기능이 생기기 전에 하던 작업에도 번호를 붙여 기록에 넣는다
+        setWorkId(saved.workId || (saved.html ? newWorkId() : ""));
       }
     } catch {
       /* 저장소를 못 쓰면 새로 시작 */
@@ -229,12 +303,177 @@ export default function GongbangPage() {
     try {
       localStorage.setItem(
         SAVE_KEY,
-        JSON.stringify({ prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery })
+        JSON.stringify({ workId, prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery })
       );
     } catch {
       /* 저장 공간이 꽉 차면 이번 판은 건너뛴다 */
     }
-  }, [restored, prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery]);
+  }, [restored, workId, prompt, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery]);
+
+  // ── 작업 기록 ─────────────────────────────────────────────
+  worksRef.current = works;
+  workIdRef.current = workId;
+  const uid = user?.id || "";
+
+  useEffect(() => {
+    if (restored) writeWorks(works);
+  }, [restored, works]);
+
+  // 계정에 한 작업을 올린다. 못 올리면 이 브라우저에는 그대로 남고 다음에 다시 올린다.
+  const pushWork = useCallback(async (id) => {
+    const w = worksRef.current.find((x) => x.id === id);
+    if (!w?.data || w.synced) return;
+    try {
+      const res = await fetch(WORKS_API, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify({ id: w.id, title: w.title, meta: w.meta, data: w.data }),
+      });
+      if (!res.ok) {
+        if (res.status === 503) setCloud(false);
+        return;
+      }
+      const { at } = await res.json();
+      setCloud(true);
+      // 올리는 사이에 또 바뀌었으면(data 가 다른 것이면) 그대로 두어 다시 올리게 한다
+      setWorks((list) => list.map((x) => (x.id === id && x.data === w.data ? { ...x, at: at || x.at, synced: true } : x)));
+    } catch {
+      /* 네트워크가 끊겼으면 다음에 */
+    }
+  }, [token]);
+
+  const fetchWork = useCallback(async (id) => {
+    const res = await fetch(`${WORKS_API}?id=${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${await token()}` } });
+    if (!res.ok) throw new Error("작업을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.");
+    return res.json();
+  }, [token]);
+
+  // 지금 작업을 기록에 적어 둔다 (지은 것이 있을 때만). 잠잠해지면 계정에도 올린다.
+  useEffect(() => {
+    if (!restored || !workId || !html) return;
+    // 기록에는 최근 판 몇 개와 지금 보고 있는 판만 남긴다
+    const keep = versions.filter((v, i) => i < WORK_VERSIONS || v.html === html);
+    const data = { workId, prompt, html, needsDb, versions: keep, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery };
+    const json = JSON.stringify(data);
+    const old = worksRef.current.find((w) => w.id === workId);
+    if (old?.data && JSON.stringify(old.data) === json) return; // 바뀐 것이 없으면 그대로 (시각도 그대로)
+    const entry = { id: workId, title: workTitle(data), at: Date.now(), meta: metaOf(data), data, owner: uid || old?.owner || "", synced: false };
+    setWorks((list) => [entry, ...list.filter((w) => w.id !== workId)]);
+    clearTimeout(pushTimer.current);
+    if (uid) pushTimer.current = setTimeout(() => pushWork(workId), PUSH_DELAY);
+    // prompt 는 일부러 뺐다: 글자를 칠 때마다 기록 전체를 다시 적지 않게
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored, uid, workId, html, needsDb, versions, messages, table, code, expiry, published, publishedHtml, gallery, publishedGallery]);
+
+  // 로그인하면 계정의 목록과 맞춘다:
+  // 계정 쪽이 더 새것이면 그것을 따르고, 이 브라우저에만 있는 작업은 계정에 올린다.
+  useEffect(() => {
+    if (!restored || !uid) return;
+    let gone = false;
+    (async () => {
+      let remote;
+      try {
+        const res = await fetch(WORKS_API, { headers: { Authorization: `Bearer ${await token()}` } });
+        if (!res.ok) {
+          if (!gone) setCloud(false);
+          return;
+        }
+        remote = (await res.json()).works || [];
+      } catch {
+        if (!gone) setCloud(false);
+        return;
+      }
+      if (gone) return;
+      setCloud(true);
+
+      const local = worksRef.current;
+      const cur = workIdRef.current;
+      const remoteIds = new Set(remote.map((r) => r.id));
+      const next = remote.map((r) => {
+        const l = local.find((x) => x.id === r.id);
+        if (l?.data && l.at >= r.at) return { ...l, owner: uid };
+        return { id: r.id, title: r.title, at: r.at, meta: r.meta || {}, owner: uid, synced: true };
+      });
+      for (const l of local) {
+        if (remoteIds.has(l.id)) continue;
+        if (l.owner && l.owner !== uid) next.push(l); // 이 브라우저를 쓴 다른 사람의 작업 (보이지 않게 두기만 한다)
+        else if (l.synced && l.id !== cur) continue; // 다른 컴퓨터에서 지운 작업
+        else next.push({ ...l, owner: uid, synced: false });
+      }
+      next.sort((a, b) => b.at - a.at);
+      worksRef.current = next;
+      setWorks(next);
+
+      for (const w of next) {
+        if (gone) return;
+        if (w.owner === uid && w.data && !w.synced) await pushWork(w.id);
+      }
+
+      // 지금 열어 둔 작업을 다른 컴퓨터에서 더 고쳤으면 그 내용으로 바꾼다
+      const stale = next.find((w) => w.id === cur && !w.data);
+      if (stale && !gone) {
+        try {
+          const got = await fetchWork(stale.id);
+          if (gone || workIdRef.current !== stale.id) return;
+          setWorks((list) => list.map((x) => (x.id === stale.id ? { ...x, data: got.data, at: got.at, synced: true } : x)));
+          applyWork(got.data);
+          say("다른 컴퓨터에서 고친 내용을 불러왔습니다.");
+        } catch {
+          /* 못 받으면 지금 화면 그대로 */
+        }
+      }
+    })();
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored, uid]);
+
+  // 기록에서 골라 이어서 하기 (본문이 계정에만 있으면 받아 온다)
+  const openWork = async (w) => {
+    if (building || opening) return;
+    let data = w.data;
+    if (!data) {
+      setOpening(w.id);
+      try {
+        const got = await fetchWork(w.id);
+        data = got.data;
+        setWorks((list) => list.map((x) => (x.id === w.id ? { ...x, data, at: got.at, synced: true } : x)));
+      } catch (e) {
+        setError(e.message);
+        return;
+      } finally {
+        setOpening("");
+      }
+    }
+    applyWork(data);
+    setWorkId(w.id);
+    setAsk("");
+    setError("");
+    setShowWorks(false);
+    say(`「${w.title}」 작업을 이어서 합니다.`);
+  };
+
+  const removeWork = async (w) => {
+    if (!window.confirm(`「${w.title}」 기록을 지울까요?\n\n이미 펴낸 누리집과 곳간 표는 그대로 남습니다.`)) return;
+    if (w.id === workId) clearTimeout(pushTimer.current);
+    setWorks((list) => list.filter((x) => x.id !== w.id));
+    if (w.id === workId) {
+      // 지금 하던 작업을 지웠으면 화면도 비운다
+      setWorkId("");
+      applyWork({});
+      setAsk("");
+    }
+    if (!uid || cloud === false) return;
+    try {
+      const res = await fetch(`${WORKS_API}?id=${encodeURIComponent(w.id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${await token()}` } });
+      if (!res.ok) throw new Error();
+    } catch {
+      setError("계정에 저장된 기록은 지우지 못했습니다. 다시 열면 목록에 또 보일 수 있습니다.");
+    }
+  };
+
+  const myWorks = works.filter((w) => !w.owner || w.owner === uid);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: "nearest" });
@@ -322,6 +561,7 @@ export default function GongbangPage() {
       } else {
         // 새로 짓기는 새 작업: 대화·펴낸 주소·곳간 표를 모두 처음부터
         // (앞 작업의 주소로 다시 펴내 덮어쓰거나, 앞 작업의 표에 섞여 저장되지 않게)
+        setWorkId(newWorkId()); // 앞 작업은 작업 기록에 그대로 남는다
         setVersions([ver]);
         setMessages([{ role: "me", text, at: myMsg.at }, aiMsg]);
         setPublished("");
@@ -422,7 +662,8 @@ export default function GongbangPage() {
 
   // ── 새로 시작 ────────────────────────────────────────────
   const reset = () => {
-    if (html && !window.confirm("지금 작업을 비우고 새로 시작할까요?\n\n이미 펴낸 누리집과 곳간 표는 그대로 남습니다.")) return;
+    // 지금 작업은 「작업 기록」에 남으므로 묻지 않고 비운다
+    setWorkId("");
     setPrompt("");
     setHtml("");
     setNeedsDb(null);
@@ -434,6 +675,7 @@ export default function GongbangPage() {
     setPublished("");
     setPublishedHtml("");
     setError("");
+    if (html) say("지금 작업은 「작업 기록」에 남겼습니다.");
   };
 
   const openUrl = published ? `${typeof window === "undefined" ? "" : window.location.origin}/${encodeURIComponent(published)}` : "";
@@ -523,9 +765,59 @@ export default function GongbangPage() {
           <span className={css.quota} title="짓기·고치기·곳간 붙이기를 합친 오늘 남은 횟수">
             오늘 남은 횟수 <strong>{remainingText}</strong>
           </span>
+          <button
+            type="button"
+            className={css.ghost}
+            onClick={() => setShowWorks((v) => !v)}
+            disabled={building}
+            aria-expanded={showWorks}
+            aria-controls="gongbang-works"
+          >
+            작업 기록{myWorks.length > 0 && <strong className={css.worksCount}>{myWorks.length}</strong>}
+          </button>
           <button type="button" className={css.ghost} onClick={reset} disabled={building}>새로 시작</button>
         </div>
       </header>
+
+      {showWorks && (
+        <section id="gongbang-works" className={css.works} aria-label="작업 기록">
+          <div className={css.worksHead}>
+            <h2>작업 기록</h2>
+            <button type="button" className={css.ghost} onClick={() => setShowWorks(false)}>닫기</button>
+          </div>
+          {myWorks.length === 0 ? (
+            <p className={css.worksEmpty}>아직 기록이 없습니다. 누리집을 지으면 여기에 쌓입니다.</p>
+          ) : (
+            <ul className={css.worksList}>
+              {myWorks.map((w) => (
+                <li key={w.id} className={w.id === workId ? css.workOn : ""}>
+                  <div className={css.workInfo}>
+                    <strong>{w.title}</strong>
+                    <span>
+                      {whenText(w.at)} · {w.meta?.no || 1}판
+                      {w.meta?.published ? ` · 펴냄: ${hostName()}/${w.meta.published}` : ""}
+                      {w.meta?.table ? " · 곳간" : ""}
+                    </span>
+                  </div>
+                  {w.id === workId ? (
+                    <em className={css.workNow}>지금 작업</em>
+                  ) : (
+                    <button type="button" className={css.workOpen} onClick={() => openWork(w)} disabled={!!opening}>
+                      {opening === w.id ? "불러오는 중…" : "이어서 하기"}
+                    </button>
+                  )}
+                  <button type="button" className={css.workDel} onClick={() => removeWork(w)} aria-label={`${w.title} 기록 지우기`}>지우기</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={css.worksNote}>
+            {cloud
+              ? `기록은 계정에 저장되어, 다른 컴퓨터에서 로그인해도 이어서 할 수 있습니다(최근 ${MAX_WORKS}개, 작업마다 최근 판 ${WORK_VERSIONS}개).`
+              : `지금은 기록이 이 브라우저에만 남습니다(최근 ${MAX_WORKS}개, 작업마다 최근 판 ${WORK_VERSIONS}개). 다른 컴퓨터에서는 보이지 않습니다.`}
+          </p>
+        </section>
+      )}
 
       {status && !status.ready && (
         <p className={css.notice}>AI 연결을 준비하고 있습니다. 조금만 기다려 주세요. (관리자: OPENAI_API_KEY 설정 필요)</p>
