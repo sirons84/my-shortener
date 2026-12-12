@@ -1,6 +1,8 @@
 // 누리집 공방 — AI 로 HTML 한 장 짓기
 //
-// GET  → { allowed, limit, used, remaining, ready } 오늘 남은 횟수와 준비 상태
+// GET  → { allowed, limit, used, remaining, ready, trial } 오늘 남은 횟수와 준비 상태
+//        trial = { until(체험 중이면 끝나는 시각), available(체험을 시작할 수 있음), ended(체험이 끝남), days, perDay }
+//        체험 시작은 /api/gongbang/trial
 // POST { prompt, table?: { url, name }, edit?: { html, history: string[] } }
 //      → AI 가 쓰는 글을 그대로 흘려보낸다(text/plain 스트림).
 //      첫 줄은 「곳간: 필요|없음」, 둘째 줄 「한 줄: …」, 그 뒤에 ```html 코드 블록. 화면(app/gongbang)이 잘라 쓴다.
@@ -12,7 +14,7 @@
 // OpenAI 키는 서버 환경변수 OPENAI_API_KEY 에만 둔다. 모델은 OPENAI_MODEL(기본 gpt-6-luna).
 import { NextResponse } from 'next/server';
 import { getUserFromRequest } from '../../../lib/apiAuth';
-import { getGongbangLimit } from '../../../lib/constants';
+import { GONGBANG_TRIAL, getGongbangLimit, getLimits, trialUsed, trialUntil } from '../../../lib/constants';
 import { rateLimit } from '../../../lib/rateLimit';
 import {
   GONGBANG_MODEL, PROMPT_MAX_CHARS, EDIT_HTML_MAX, EDIT_HISTORY_MAX,
@@ -34,6 +36,13 @@ function status(user) {
     used,
     remaining: limit === null ? null : Math.max(0, limit - used),
     ready: !!process.env.OPENAI_API_KEY,
+    trial: {
+      until: getLimits(user).trial ? trialUntil(user) : null,
+      available: !allowed && !trialUsed(user),
+      ended: !allowed && trialUsed(user),
+      days: GONGBANG_TRIAL.days,
+      perDay: GONGBANG_TRIAL.perDay,
+    },
   };
 }
 
@@ -49,7 +58,7 @@ export async function POST(req) {
 
   const st = status(user);
   if (!st.allowed) {
-    return NextResponse.json({ error: '누리집 공방은 외솔·쌤동네 등급에서 쓸 수 있습니다.' }, { status: 403 });
+    return NextResponse.json({ error: st.trial.ended ? '체험 기간이 끝났습니다. 누리집 공방은 외솔·쌤동네 등급에서 쓸 수 있습니다.' : '누리집 공방은 외솔·쌤동네 등급에서 쓸 수 있습니다.' }, { status: 403 });
   }
   if (!st.ready) {
     return NextResponse.json({ error: '누리집 공방이 아직 준비 중입니다. (AI 연결 전)' }, { status: 503 });

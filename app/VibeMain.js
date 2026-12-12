@@ -41,7 +41,7 @@ function GongbangBanner() {
         <span className={vibe.gongbangDesc}>
           {open
             ? "말하면 뚝딱. AI 가 짓고, 펴내기·곳간 연결까지 한 화면에서."
-            : "AI 에게 부탁해 짓고 바로 펴내는 한 화면 작업실. 연수 수강 코드가 있으면 들어가서 넣어 주세요."}
+            : "AI 에게 부탁해 짓고 바로 펴내는 한 화면 작업실. 들어가서 3일 체험을 하거나 연수 수강 코드를 넣어 주세요."}
         </span>
       </span>
       {open && <span className={vibe.gongbangGo} aria-hidden="true">들어가기 →</span>}

@@ -21,6 +21,9 @@ const SAVE_KEY = "gongbang:v1";
 const WORKS_KEY = "gongbang:works:v1";
 const WORKS_API = "/api/gongbang/works";
 const MAX_WORKS = 30;
+// 체험이 끝나는 때: 「12월 15일 오후 3시」
+const fmtUntil = (iso) =>
+  new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric" });
 const PUSH_DELAY = 1500; // 바뀐 뒤 이만큼 잠잠하면 계정에 올린다
 const WORK_VERSIONS = 4; // 기록에는 최근 판만 남긴다 (저장 공간 아끼기)
 const PROMPT_MAX = 2000;
@@ -191,6 +194,8 @@ export default function GongbangPage() {
   const [redeemInput, setRedeemInput] = useState("");
   const [redeeming, setRedeeming] = useState(false);
   const [redeemMsg, setRedeemMsg] = useState("");
+  const [trialStarting, setTrialStarting] = useState(false);
+  const [trialMsg, setTrialMsg] = useState("");
 
   const abortRef = useRef(null);
   const worksRef = useRef([]);
@@ -262,6 +267,28 @@ export default function GongbangPage() {
       setRedeemMsg(e.message);
     } finally {
       setRedeeming(false);
+    }
+  };
+
+  // ── 체험하기 → 3일 동안 공방을 연다 (한 계정에 한 번) ──
+  const startTrial = async () => {
+    setTrialStarting(true);
+    setTrialMsg("");
+    try {
+      const res = await fetch("/api/gongbang/trial", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await token()}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "체험을 시작하지 못했습니다.");
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed?.session?.user) setUser(refreshed.session.user);
+      await loadStatus();
+      say(`체험을 시작했습니다 (${fmtUntil(data.until)}까지). 공방을 써 보세요!`);
+    } catch (e) {
+      setTrialMsg(e.message);
+    } finally {
+      setTrialStarting(false);
     }
   };
 
@@ -722,6 +749,19 @@ export default function GongbangPage() {
           <p>
             지금 등급: <TierBadge user={user} size="md" />
           </p>
+          {status.trial?.available && (
+            <div className={css.trial}>
+              <strong>먼저 써 보고 싶다면</strong>
+              <p>{status.trial.days}일 동안 하루 {status.trial.perDay}번까지 지어 볼 수 있습니다. 한 계정에 한 번입니다.</p>
+              <button type="button" className={css.primary} onClick={startTrial} disabled={trialStarting}>
+                {trialStarting ? "여는 중…" : `${status.trial.days}일 체험하기`}
+              </button>
+              {trialMsg && <p className={css.error} role="alert">{trialMsg}</p>}
+            </div>
+          )}
+          {status.trial?.ended && (
+            <p className={css.trialEnded}>체험 기간이 끝났습니다. 체험하며 펴낸 누리집은 그대로 열립니다.</p>
+          )}
           <form
             className={css.redeem}
             onSubmit={(e) => { e.preventDefault(); redeem(); }}
@@ -762,6 +802,11 @@ export default function GongbangPage() {
           <p className={css.sub}>말하면 뚝딱. 짓고, 써 보고, 바로 펴냅니다.</p>
         </div>
         <div className={css.headSide}>
+          {status?.trial?.until && (
+            <span className={css.trialBadge} title="체험이 끝나도 펴낸 누리집은 그대로 열립니다">
+              체험 중 · {fmtUntil(status.trial.until)}까지
+            </span>
+          )}
           <span className={css.quota} title="짓기·고치기·곳간 붙이기를 합친 오늘 남은 횟수">
             오늘 남은 횟수 <strong>{remainingText}</strong>
           </span>
