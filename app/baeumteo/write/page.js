@@ -5,6 +5,7 @@
 
 import styles from './page.module.css';
 import Write from './Write';
+import Steps from '../literacy/Steps';
 
 export const metadata = {
   title: '또박또박 · 외솔 배움터',
@@ -27,6 +28,7 @@ export default function WritePage() {
             기록과 내 글씨체는 이 기기에만 남고 서버로 보내지 않습니다. 종이에 쓴 글씨 사진도 기기 안에서만
             살펴봅니다. 태블릿 펜으로 쓸 때는 「펜만 인식」을 켜세요. 순위는 없습니다.
           </p>
+          <Steps here="write" />
         </div>
       </header>
       <hr className={styles.rule} />

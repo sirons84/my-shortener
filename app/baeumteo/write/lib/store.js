@@ -32,7 +32,7 @@
     flush() { clearTimeout(this._tm); const body = Object.assign({}, this.state); delete body.nick; LS.set(KEY, JSON.stringify(body)); },
     saveFont(jamo) {
       this.font = jamo; this.state.hasFont = true; T.clearGlyphCache();
-      if (!LS.set(FONT_KEY, JSON.stringify(Object.assign({ v: 1, ts: Date.now() }, T.packJamo(jamo)))) && T.toast) T.toast('저장 공간이 모자라 글씨체를 이 기기에 남기지 못했어요.');
+      if (!LS.set(FONT_KEY, JSON.stringify(Object.assign({ v: 1, ts: Date.now() }, T.packJamo(jamo)))) && T.toast) T.toast('저장 공간이 모자라 글씨체를 이 기기에 남기지 못했습니다.');
       this.save();
     },
     async saveFile(filename, blob) {

@@ -34,6 +34,7 @@ const BAEUMTEO_ROUTES = {
   '/외솔길': 'trail',
   '/눈길읽기': 'gaze',
   '/또박또박': 'write',
+  '/문해력': 'literacy',
   '/반': 'class',
 };
 

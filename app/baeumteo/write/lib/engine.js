@@ -297,7 +297,7 @@
     path.close();
   }
   T.buildFont = async function (spec, familyName, onProgress) {
-    if (!window.opentype) throw new Error('폰트 도구를 불러오지 못했어요. 네트워크를 확인하고 새로 고쳐 주세요.');
+    if (!window.opentype) throw new Error('폰트 도구를 불러오지 못했습니다. 네트워크를 확인하고 새로 고쳐 주세요.');
     const ot = window.opentype;
     const list = ['.', ',', '!', '?'].concat([...'ㄱㄲㄳㄴㄵㄶㄷㄸㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅃㅄㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'], [...T.KS2350]);
     if (spec.kind === 'blend') await T.prepare(spec, T.KS2350);
@@ -357,7 +357,7 @@
     c.fillText(`연습지 ${sh.id} · ${T.SIZES[sh.size].name} · ${sh.mode === 'blank' ? '빈 틀에 쓰기' : '희미한 글씨 따라 쓰기'} · ${T.specName(sh.spec)}`, SHEET.x0, 150);
     c.textAlign = 'right'; c.fillText('이름 ____________   날짜 ____________', SHEET.x0 + SHEET.gw, 196);
     c.textAlign = 'center'; c.font = '21px ' + T.cssFam('Gowun Dodum') + ', sans-serif'; c.fillStyle = '#666';
-    c.fillText('진한 펜으로 쓰고, 네 모서리의 검은 네모가 모두 보이게 사진을 찍어 올리면 점수를 매겨 줘요.', SHEET.W / 2, 1738);
+    c.fillText('진한 펜으로 쓰고, 네 모서리의 검은 네모가 모두 보이게 사진을 찍어 올리면 점수를 매겨 줍니다.', SHEET.W / 2, 1738);
     for (const row of lay.rows) {
       const y = SHEET.y0 + row.r * cell;
       for (let k = 0; k < lay.cols; k++) {

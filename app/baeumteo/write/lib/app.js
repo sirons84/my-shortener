@@ -68,7 +68,7 @@
       this.ink.addEventListener('pointerdown', e => {
         if (this.locked || this.cur || this.erasing != null || (e.pointerType === 'mouse' && e.button !== 0)) return;
         if (S.state.penOnly && e.pointerType === 'touch') { e.preventDefault(); return; } // 펜 전용: 손가락과 손바닥은 무시한다
-        if (e.pointerType === 'pen' && !S.state.penOnly && !penHinted) { penHinted = true; T.toast('펜을 쓰고 있네요. ‘펜만 인식’을 켜면 손이 닿아도 글씨가 써지지 않아요.'); }
+        if (e.pointerType === 'pen' && !S.state.penOnly && !penHinted) { penHinted = true; T.toast('펜을 쓰고 있습니다. ‘펜만 인식’을 켜면 손이 닿아도 글씨가 써지지 않습니다.'); }
         e.preventDefault(); try { this.ink.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
         this.past.push(this.strokes.slice()); if (this.past.length > 80) this.past.shift(); this.future = [];
         if (this.tool === 'eraser') { this.erasing = e.pointerId; this.eraseAt(pos(e)); }
@@ -123,7 +123,7 @@
     const bPen = h('button', { type: 'button', onclick: () => set('pen') }, '펜'), bEr = h('button', { type: 'button', onclick: () => set('eraser') }, '지우개');
     const set = t => { pad.tool = t; bPen.className = t === 'pen' ? 'on' : ''; bEr.className = t === 'eraser' ? 'on' : ''; bPen.setAttribute('aria-pressed', String(t === 'pen')); bEr.setAttribute('aria-pressed', String(t === 'eraser')); pad.ink.style.cursor = t === 'eraser' ? 'cell' : 'crosshair'; };
     const only = h('input', { type: 'checkbox', id: 'penOnly' + Math.random().toString(36).slice(2, 7) }); only.checked = !!S.state.penOnly;
-    only.addEventListener('change', () => { S.state.penOnly = only.checked; S.save(); pad.applyMode(); T.toast(only.checked ? '펜만 인식해요. 화면을 움직일 때는 칸 바깥을 밀어 주세요.' : '손가락과 펜 모두로 쓸 수 있어요.'); });
+    only.addEventListener('change', () => { S.state.penOnly = only.checked; S.save(); pad.applyMode(); T.toast(only.checked ? '펜만 인식합니다. 화면을 움직일 때는 칸 바깥을 밀어 주세요.' : '손가락과 펜 모두로 쓸 수 있습니다.'); });
     set(pad.tool);
     return h('div', { class: 'row tools' }, h('div', { class: 'seg', role: 'group', 'aria-label': '도구' }, bPen, bEr),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => pad.undo() }, '되돌리기'), h('button', { class: 'btn ghost', type: 'button', onclick: () => pad.redo() }, '다시 실행'),
@@ -151,15 +151,15 @@
   // ---------- 별명 (배움터의 다른 방과 같은 별명을 쓴다) ----------
   function askNick(edit) {
     const input = h('input', { id: 'tb-nick', type: 'text', maxlength: '4', placeholder: '예: 글씨꾼', autocomplete: 'off', value: S.state.nick || '' }), msg = h('p', { class: 'muted', 'aria-live': 'polite' });
-    const go = () => { const r = T.host.checkNick(input.value); if (!r.ok) { msg.textContent = r.reason; input.focus(); return; } S.setNick(r.nick); closeModal(); T.toast(edit ? '별명을 바꿨어요.' : `${r.nick} 님, 오늘의 첫 줄을 써 볼까요?`); };
+    const go = () => { const r = T.host.checkNick(input.value); if (!r.ok) { msg.textContent = r.reason; input.focus(); return; } S.setNick(r.nick); closeModal(); T.toast(edit ? '별명을 바꿨습니다.' : `${r.nick} 님, 오늘의 첫 줄을 써 봅시다.`); };
     modal(h('h2', {}, edit ? '별명 바꾸기' : '별명을 정해 주세요'),
-      h('p', { class: 'muted' }, '실제 이름 말고 별명을 4자까지 적어 주세요. 배움터의 다른 방과 같은 별명을 쓰고, 기록은 이 기기에만 남아요.'),
+      h('p', { class: 'muted' }, '실제 이름 말고 별명을 4자까지 적어 주세요. 배움터의 다른 방과 같은 별명을 쓰고, 기록은 이 기기에만 남습니다.'),
       h('label', { for: 'tb-nick' }, '별명'), input, msg,
       h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeModal }, edit ? '닫기' : '나중에'), h('button', { class: 'btn', type: 'button', onclick: go }, edit ? '바꾸기' : '시작하기')));
     input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); setTimeout(() => input.focus(), 50);
   }
   function lockedView(root, what) {
-    root.append(h('section', { class: 'card center' }, h('h2', {}, '로그인하면 열려요'), h('p', { class: 'muted' }, what), null));
+    root.append(h('section', { class: 'card center' }, h('h2', {}, '아직 열리지 않았습니다'), h('p', { class: 'muted' }, what), null));
   }
 
   // ---------- 글씨체 고르기 ----------
@@ -173,7 +173,7 @@
     const st = S.state, opts = T.FONTS.map(f => ({ spec: { kind: 'web', family: f.family }, name: f.name, desc: f.desc }));
     if (logged() && S.font) opts.unshift({ spec: { kind: 'mine' }, name: '내 글씨체', desc: '내가 쓴 자모로 만든 글씨체' }, { spec: { kind: 'blend', family: st.blend.family, t: st.blend.t }, name: '융합 글씨체', desc: `내 글씨 ${100 - st.blend.t} : ${T.fontInfo(st.blend.family).name} ${st.blend.t}` });
     modal(h('h2', {}, '연습할 글씨체'),
-      !logged() ? h('p', { class: 'muted' }, '대표 글씨체 가운데 하나를 골라 연습해요. 로그인하면 내 글씨체를 만들어 연습할 수 있어요.') : !S.font ? h('p', { class: 'muted' }, '내 글씨체 탭에서 3분 글씨 쓰기를 마치면 내 글씨체와 융합 글씨체가 여기에 생겨요.') : null,
+      !logged() ? h('p', { class: 'muted' }, '대표 글씨체 가운데 하나를 골라 연습합니다. 내 글씨체를 만들면 내 글씨로도 연습할 수 있습니다.') : !S.font ? h('p', { class: 'muted' }, '내 글씨체 탭에서 3분 글씨 쓰기를 마치면 내 글씨체와 융합 글씨체가 여기에 생깁니다.') : null,
       h('div', { class: 'fontlist' }, opts.map(o => h('button', { type: 'button', class: 'fontrow' + (T.specKey(o.spec) === T.specKey(st.spec) ? ' on' : ''), onclick: () => { st.spec = o.spec; S.save(); closeModal(); onDone(); } },
         h('span', { class: 'meta' }, h('b', {}, o.name), h('small', {}, o.desc)), sampleCanvas('바른글씨', o.spec, 34)))));
   }
@@ -184,8 +184,8 @@
     const controls = h('div', { class: 'controls' }), padWrap = h('div', { class: 'padwrap' }), result = h('div', { class: 'result', 'aria-live': 'polite' });
     const pad = new InkPad(), timer = h('span', { class: 'timer' }, '0.0초');
     let lay = null, cell = 80, token = 0, scored = false, tick = 0; const back = [];
-    const nextText = () => { if (st.set === 'custom') { T.toast('직접 입력한 글이에요. 글감을 바꾸면 다른 글이 나와요.'); return; } back.push(st.idx); st.idx = T.pickIdx(st.set, st.idx); S.save(); build(); };
-    const prevText = () => { if (!back.length) { T.toast('이전 글이 없어요.'); return; } st.idx = back.pop(); S.save(); build(); };
+    const nextText = () => { if (st.set === 'custom') { T.toast('직접 입력한 글입니다. 글감을 바꾸면 다른 글이 나옵니다.'); return; } back.push(st.idx); st.idx = T.pickIdx(st.set, st.idx); S.save(); build(); };
+    const prevText = () => { if (!back.length) { T.toast('이전 글이 없습니다.'); return; } st.idx = back.pop(); S.save(); build(); };
     const text = () => (st.set === 'custom' ? [...(st.custom || '')].filter(c => c === ' ' || T.isHangul(c)).join('').trim() || '또박또박' : T.SETS[st.set].items[st.idx % T.SETS[st.set].items.length]);
     function drawControls() {
       const custom = h('input', { id: 'customText', type: 'text', maxlength: '40', placeholder: '연습할 글을 한글로 적어 주세요', value: st.custom || '' });
@@ -244,9 +244,9 @@
       result.replaceChildren(h('div', { class: 'scorecard ' + (pass ? 'pass' : 'fail') },
         h('div', { class: 'big' }, h('b', {}, String(total)), h('span', {}, '점')),
         h('div', { class: 'detail' },
-          h('p', { class: 'verdict' }, pass ? '통과! 본보기와 85% 넘게 닮았어요.' : `통과까지 ${T.PASS - total}점. ${weak.length ? '‘' + [...new Set(weak)].slice(0, 4).join(', ') + '’ 글자를 본보기에 더 가깝게 써 보세요.' : ''}`),
+          h('p', { class: 'verdict' }, pass ? '통과! 본보기와 85% 넘게 닮았습니다.' : `통과까지 ${T.PASS - total}점. ${weak.length ? '‘' + [...new Set(weak)].slice(0, 4).join(', ') + '’ 글자를 본보기에 더 가깝게 써 보세요.' : ''}`),
           h('p', { class: 'muted' }, `빠르기 ${cpm}글자/분 · ${secs.toFixed(1)}초 · 목표 ${T.SIZES[st.size].cpm}글자/분`),
-          rw ? h('p', { class: 'gain' }, h('b', {}, `경험치 +${rw.xp}`), h('span', {}, h('i', { class: 'drop' }), `+${rw.coins}`), rw.notes.length ? h('small', {}, rw.notes.join(' · ')) : null) : h('p', { class: 'muted' }, '로그인하면 경험치와 잉크방울이 쌓여요.'),
+          rw ? h('p', { class: 'gain' }, h('b', {}, `경험치 +${rw.xp}`), h('span', {}, h('i', { class: 'drop' }), `+${rw.coins}`), rw.notes.length ? h('small', {}, rw.notes.join(' · ')) : null) : h('p', { class: 'muted' }, '연습을 통과하면 경험치와 잉크방울이 쌓입니다.'),
           rw && rw.up ? h('p', { class: 'levelup' }, `레벨 ${rw.level} 달성!` + (rw.unlocked.length ? ' 새로 열림: ' + rw.unlocked.join(', ') : '')) : null),
         h('div', { class: 'row' }, h('button', { class: 'btn ghost', type: 'button', onclick: build }, '다시 쓰기'), h('button', { class: 'btn', type: 'button', onclick: nextText }, '다음 글'))));
     }
@@ -290,12 +290,12 @@
     });
     upd();
     const go = h('button', { class: 'btn', type: 'button', onclick: async () => { go.disabled = true; try { await onGo(gray, marks.map(m => [m[0] * gray.W, m[1] * gray.H])); } finally { go.disabled = false; } } }, goLabel);
-    const el = h('div', { class: 'stagebox' }, h('p', { class: 'muted' }, found ? '검은 네모 네 개를 찾았어요. 번호가 네모 한가운데에 있는지 확인하고, 어긋났으면 끌어서 맞춰 주세요.' : '검은 네모를 자동으로 찾지 못했어요. 번호 1~4를 왼쪽 위부터 시계 방향으로 네모 한가운데에 끌어다 놓아 주세요.'), box, h('div', { class: 'row' }, go, h('button', { class: 'btn ghost', type: 'button', onclick: () => { el.remove(); onCancel && onCancel(); } }, '사진 취소')));
+    const el = h('div', { class: 'stagebox' }, h('p', { class: 'muted' }, found ? '검은 네모 네 개를 찾았습니다. 번호가 네모 한가운데에 있는지 확인하고, 어긋났으면 끌어서 맞춰 주세요.' : '검은 네모를 자동으로 찾지 못했습니다. 번호 1~4를 왼쪽 위부터 시계 방향으로 네모 한가운데에 끌어다 놓아 주세요.'), box, h('div', { class: 'row' }, go, h('button', { class: 'btn ghost', type: 'button', onclick: () => { el.remove(); onCancel && onCancel(); } }, '사진 취소')));
     return el;
   }
   function photoInput(id, onImg) {
     const file = h('input', { id, type: 'file', accept: 'image/*' });
-    file.addEventListener('change', () => { const f = file.files[0]; if (!f) return; const img = new Image(); img.onload = () => onImg(img); img.onerror = () => T.toast('사진을 열지 못했어요. JPG나 PNG 사진으로 올려 주세요.'); img.src = URL.createObjectURL(f); });
+    file.addEventListener('change', () => { const f = file.files[0]; if (!f) return; const img = new Image(); img.onload = () => onImg(img); img.onerror = () => T.toast('사진을 열지 못했습니다. JPG나 PNG 사진으로 올려 주세요.'); img.src = URL.createObjectURL(f); });
     return file;
   }
   // 종이에 쓴 자모 사진으로 글씨체 만들기
@@ -303,23 +303,23 @@
     const stage = h('div', {}), sheet = document.createElement('canvas');
     const dl = h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
       dl.disabled = true;
-      try { await T.prepare({ kind: 'web', family: 'Gowun Batang' }, '또박또박 내 글씨체 견본지'); await T.prepare({ kind: 'web', family: 'Gowun Dodum' }, T.BASE_JAMO.join('')); T.renderFontSheet(sheet); if (await savePdf(sheet, 'ttobak-font-sheet')) T.toast('견본지를 저장했어요. A4에 인쇄해 주세요.'); }
-      catch (e) { T.toast(e.message || '견본지를 저장하지 못했어요.'); }
+      try { await T.prepare({ kind: 'web', family: 'Gowun Batang' }, '또박또박 내 글씨체 견본지'); await T.prepare({ kind: 'web', family: 'Gowun Dodum' }, T.BASE_JAMO.join('')); T.renderFontSheet(sheet); if (await savePdf(sheet, 'ttobak-font-sheet')) T.toast('견본지를 저장했습니다. A4에 인쇄해 주세요.'); }
+      catch (e) { T.toast(e.message || '견본지를 저장하지 못했습니다.'); }
       dl.disabled = false;
     } }, '글씨체 견본지 받기 (PDF)');
     const file = photoInput('fontPhoto', img => stage.replaceChildren(markStage(img, root.clientWidth - 48, '이 사진으로 글씨체 만들기', async (gray, marks) => {
       const { jamo, missing } = T.readFontSheet(gray, marks), got = Object.keys(jamo).length;
-      if (got < 6) { T.toast('글씨를 거의 찾지 못했어요. 모서리 번호 위치와 사진 밝기를 확인해 주세요.'); return; }
+      if (got < 6) { T.toast('글씨를 거의 찾지 못했습니다. 모서리 번호 위치와 사진 밝기를 확인해 주세요.'); return; }
       const ink = cssVar('--ink');
       const still = missing.filter(k => !(S.font && S.font[k]));
-      modal(h('h2', {}, `자모 ${got}자를 읽었어요`),
-        h('p', { class: 'muted' }, missing.length ? `읽지 못한 글자: ${missing.join(' ')}. ` + (still.length ? '저장한 뒤 ‘자모 고치기’에서 화면에 직접 써 넣을 수 있어요.' : '이 글자들은 지금 글씨체의 것을 그대로 둬요.') : '모든 칸을 읽었어요. 모양이 이상한 글자는 저장한 뒤 ‘자모 고치기’에서 다시 쓸 수 있어요.'),
+      modal(h('h2', {}, `자모 ${got}자를 읽었습니다`),
+        h('p', { class: 'muted' }, missing.length ? `읽지 못한 글자: ${missing.join(' ')}. ` + (still.length ? '저장한 뒤 ‘자모 고치기’에서 화면에 직접 써 넣을 수 있습니다.' : '이 글자들은 지금 글씨체의 것을 그대로 둡니다.') : '모든 칸을 읽었습니다. 모양이 이상한 글자는 저장한 뒤 ‘자모 고치기’에서 다시 쓸 수 있습니다.'),
         h('div', { class: 'jamogrid' }, T.BASE_JAMO.filter(k => jamo[k]).map(k => { const b = h('div', { class: 'jcell' }), cv = h('canvas', { width: '88', height: '88' }); T.drawStrokes(cv.getContext('2d'), T.thumb(jamo[k]), 0, 0, 88, ink, 0.05); b.append(cv); return b; })),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeModal }, '취소'),
-          h('button', { class: 'btn', type: 'button', onclick: async () => { closeModal(); await S.saveFont(Object.assign({}, S.font || {}, jamo)); T.toast('사진으로 내 글씨체를 만들었어요!'); root.replaceChildren(); fontHome(root); } }, '이 글씨로 저장')));
+          h('button', { class: 'btn', type: 'button', onclick: async () => { closeModal(); await S.saveFont(Object.assign({}, S.font || {}, jamo)); T.toast('사진으로 내 글씨체를 만들었습니다.'); root.replaceChildren(); fontHome(root); } }, '이 글씨로 저장')));
     })));
     return h('section', { class: 'card' }, h('h2', {}, '종이에 써서 사진으로 만들기'),
-      h('p', { class: 'muted' }, '견본지를 인쇄해 자모 24자를 펜으로 쓰고, 사진을 찍어 올리면 종이 글씨 그대로 글씨체가 만들어져요.'),
+      h('p', { class: 'muted' }, '견본지를 인쇄해 자모 24자를 펜으로 쓰고, 사진을 찍어 올리면 종이 글씨 그대로 글씨체가 만들어집니다.'),
       h('ul', { class: 'plain' }, h('li', {}, '진한 펜으로 쓰고, 그림자가 지지 않는 밝은 곳에서 종이를 똑바로 찍어 주세요.'), h('li', {}, '획이 서로 떨어지지 않게, 칸 왼쪽 위 이름표는 피해서 써 주세요.')),
       h('div', { class: 'row' }, dl), h('div', { class: 'ctl' }, h('label', { class: 'lab', for: 'fontPhoto' }, '견본지 사진'), file), stage);
   }
@@ -334,13 +334,13 @@
     for (const [ch, px, py] of pos) T.drawChar(c, ch, spec, px, py * cell * 1.1, cell, color, 1);
   }
   function viewMyFont(root) {
-    if (!logged()) return lockedView(root, '3분 동안 자음과 모음 24자를 쓰면 나만의 글씨체가 만들어지고, 폰트 파일로 받을 수 있어요.');
+    if (!logged()) return lockedView(root, '3분 동안 자음과 모음 24자를 쓰면 나만의 글씨체가 만들어지고, 폰트 파일로 받을 수 있습니다.');
     S.font ? fontHome(root) : fontIntro(root);
   }
   function fontIntro(root) {
     root.replaceChildren(h('section', { class: 'card' }, h('h2', {}, '3분 글씨 쓰기로 내 글씨체 만들기'),
-      h('p', {}, '자음 14자와 모음 10자를 한 칸에 하나씩 써 주세요. 쓴 자모를 받침 있는 글자, 겹모음, 쌍자음까지 자동으로 조합해 한글 2,350자 글씨체를 만들어요.'),
-      h('ul', { class: 'plain' }, h('li', {}, '평소 쓰는 대로, 칸을 넉넉히 채워서 써 주세요.'), h('li', {}, '마음에 안 들면 지우고 다시 쓸 수 있어요. 나중에 한 자씩 고칠 수도 있어요.'), h('li', {}, '완성된 글씨체는 TTF 폰트 파일로 받을 수 있어요.')),
+      h('p', {}, '자음 14자와 모음 10자를 한 칸에 하나씩 써 주세요. 쓴 자모를 받침 있는 글자, 겹모음, 쌍자음까지 자동으로 조합해 한글 2,350자 글씨체를 만듭니다.'),
+      h('ul', { class: 'plain' }, h('li', {}, '평소 쓰는 대로, 칸을 넉넉히 채워서 써 주세요.'), h('li', {}, '마음에 안 들면 지우고 다시 쓸 수 있습니다. 나중에 한 자씩 고칠 수도 있습니다.'), h('li', {}, '완성된 글씨체는 TTF 폰트 파일로 받을 수 있습니다.')),
       h('button', { class: 'btn', type: 'button', onclick: () => capture(root, T.BASE_JAMO.slice(), {}) }, '3분 글씨 쓰기 시작')), photoFontCard(root));
   }
   function capture(root, queue, jamo) {
@@ -351,13 +351,13 @@
     const bg = () => { const c = pad.bgCtx(), p = T.PAPERS[0]; c.fillStyle = p.bg; c.fillRect(0, 0, size, size); gridCell(c, 0, 0, size, p, false); };
     const show = () => { const k = queue[i]; big.replaceChildren(h('b', {}, k), h('span', {}, T.JAMO_NAMES[k])); prog.textContent = `${i + 1} / ${total}`; pad.clear(); bg(); prevBtn.disabled = i === 0; };
     const prevBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (i > 0) { i--; show(); } } }, '이전 글자');
-    const tm = setInterval(() => { if (!document.body.contains(clock)) return clearInterval(tm); const left = Math.max(0, 180 - Math.floor((Date.now() - t0) / 1000)); clock.textContent = left ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '천천히 마무리해요'; }, 500);
+    const tm = setInterval(() => { if (!document.body.contains(clock)) return clearInterval(tm); const left = Math.max(0, 180 - Math.floor((Date.now() - t0) / 1000)); clock.textContent = left ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '천천히 마무리하세요'; }, 500);
     const next = async () => {
       if (!pad.strokes.length) { T.toast('칸 안에 글자를 써 주세요.'); return; }
       jamo[queue[i]] = pad.strokes.map(s => T.rdp(s.pts.map(p => [p[0] / size, p[1] / size]), 0.006));
       if (++i < total) return show();
       clearInterval(tm); await S.saveFont(Object.assign({}, S.font || {}, jamo));
-      T.toast(total > 1 ? '내 글씨체가 완성됐어요!' : '글자를 고쳤어요.'); root.replaceChildren(); fontHome(root);
+      T.toast(total > 1 ? '내 글씨체가 완성됐습니다.' : '글자를 고쳤습니다.'); root.replaceChildren(); fontHome(root);
     };
     root.replaceChildren(h('section', { class: 'card stage center' },
       h('div', { class: 'row between wide' }, prog, clock), big, pad.el,
@@ -371,8 +371,8 @@
     try {
       const buf = await T.buildFont(spec, family, p => { btn.textContent = `글씨체 굽는 중 ${Math.round(p * 100)}%`; });
       const ok = await S.saveFile(file, new Blob([buf], { type: 'font/ttf' }));
-      if (ok) T.toast('폰트 파일을 저장했어요. 파일을 열어 설치하면 문서에서도 쓸 수 있어요.');
-    } catch (e) { T.toast(e.message || '폰트를 만들지 못했어요.'); }
+      if (ok) T.toast('폰트 파일을 저장했습니다. 파일을 열어 설치하면 문서에서도 쓸 수 있습니다.');
+    } catch (e) { T.toast(e.message || '폰트를 만들지 못했습니다.'); }
     btn.textContent = label; btn.disabled = false;
   }
   function fontHome(root) {
@@ -402,23 +402,23 @@
     }
     slider.addEventListener('input', () => { st.blend.t = +slider.value; drawCmp(); }); slider.addEventListener('change', () => S.save());
     const dl2 = h('button', { class: 'btn ghost', type: 'button', onclick: () => download(dl2, bspec(), 'Ttobak Blend', 'ttobak-blend.ttf') }, '융합 글씨체 폰트 받기 (TTF)');
-    const pick = spec => { st.spec = spec; S.save(); location.hash = '#practice'; T.toast(T.specName(spec) + '로 연습해요.'); };
+    const pick = spec => { st.spec = spec; S.save(); location.hash = '#practice'; T.toast(T.specName(spec) + '로 연습합니다.'); };
     root.append(
       h('section', { class: 'card' }, h('h2', {}, '내 글씨체'), h('label', { for: 'tryText', class: 'lab' }, '내 글씨체로 써 보기'), typed, prev,
         h('div', { class: 'row' }, dl1, h('button', { class: 'btn ghost', type: 'button', onclick: () => pick({ kind: 'mine' }) }, '내 글씨체로 연습하기')),
-        h('p', { class: 'muted small' }, '폰트에는 한글 2,350자와 자모, 문장 부호 네 개(. , ! ?)가 들어가요. 숫자와 영문은 기본 글꼴로 보여요.')),
+        h('p', { class: 'muted small' }, '폰트에는 한글 2,350자와 자모, 문장 부호 네 개(. , ! ?)가 들어갑니다. 숫자와 영문은 기본 글꼴로 보입니다.')),
       h('section', { class: 'card' }, h('h2', {}, '오픈 글씨체와 합쳐 다듬기'),
-        h('p', { class: 'muted' }, '획 모양은 내 글씨 그대로 두고, 획의 자리·길이·간격을 고른 글씨체에 맞춰 균형을 바로잡아요. 비율을 오른쪽으로 옮길수록 고른 글씨체에 가까워져요.'),
+        h('p', { class: 'muted' }, '획 모양은 내 글씨 그대로 두고, 획의 자리·길이·간격을 고른 글씨체에 맞춰 균형을 바로잡습니다. 비율을 오른쪽으로 옮길수록 고른 글씨체에 가까워집니다.'),
         chips, h('div', { class: 'ctl' }, h('label', { class: 'lab', for: 'blendT' }, '융합 비율'), slider, tVal), cmp,
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pick(bspec()) }, '융합 글씨체로 연습하기'), dl2)),
-      h('section', { class: 'card' }, h('h2', {}, '자모 고치기'), h('p', { class: 'muted' }, '마음에 들지 않는 자모를 누르면 그 글자만 다시 쓸 수 있어요.'), jamoGrid,
+      h('section', { class: 'card' }, h('h2', {}, '자모 고치기'), h('p', { class: 'muted' }, '마음에 들지 않는 자모를 누르면 그 글자만 다시 쓸 수 있습니다.'), jamoGrid,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => capture(root, T.BASE_JAMO.slice(), {}) }, '처음부터 다시 만들기')), photoFontCard(root));
     drawPrev(); drawCmp();
   }
 
   // ---------- 종이 연습 ----------
   function viewPaper(root) {
-    if (!logged()) return lockedView(root, 'A4 연습지를 PDF로 받아 종이에 쓰고, 사진을 올리면 글씨 점수를 매겨 줘요.');
+    if (!logged()) return lockedView(root, 'A4 연습지를 PDF로 받아 종이에 쓰고, 사진을 올리면 글씨 점수를 매겨 줍니다.');
     const st = S.state, opt = { size: st.size, mode: st.mode, set: st.set === 'custom' ? T.SIZES[st.size].set : st.set };
     const prev = h('canvas', { class: 'a4' }), ctl = h('div', { class: 'controls' }); let sheet = null, token = 0;
     async function make() {
@@ -440,8 +440,8 @@
         let blob, name;
         if (window.jspdf) { const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }); pdf.addImage(prev.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297); blob = pdf.output('blob'); name = `ttobak-${sheet.id}.pdf`; }
         else { blob = await new Promise(r => prev.toBlob(r, 'image/png')); name = `ttobak-${sheet.id}.png`; }
-        if (await S.saveFile(name, blob)) { if (!st.sheets.some(s => s.id === sheet.id)) { st.sheets.unshift(sheet); st.sheets.length = Math.min(8, st.sheets.length); S.save(); } T.toast('연습지를 저장했어요. A4에 실제 크기로 인쇄해 주세요.'); drawPick(); }
-      } catch (e) { T.toast(e.message || '연습지를 저장하지 못했어요.'); }
+        if (await S.saveFile(name, blob)) { if (!st.sheets.some(s => s.id === sheet.id)) { st.sheets.unshift(sheet); st.sheets.length = Math.min(8, st.sheets.length); S.save(); } T.toast('연습지를 저장했습니다. A4에 실제 크기로 인쇄해 주세요.'); drawPick(); }
+      } catch (e) { T.toast(e.message || '연습지를 저장하지 못했습니다.'); }
       dl.disabled = false;
     } }, 'A4 연습지 받기 (PDF)');
 
@@ -464,10 +464,10 @@
       const rw = empty ? null : T.reward({ score: res.total, chars: res.cells.length, size: sh.size, mode: sh.mode, cpm: 0, paper: true });
       out.replaceChildren(h('div', { class: 'scorecard ' + (pass ? 'pass' : 'fail') },
         h('div', { class: 'big' }, h('b', {}, String(res.total)), h('span', {}, '점')),
-        h('div', { class: 'detail' }, h('p', { class: 'verdict' }, empty ? '글씨를 찾지 못했어요. 모서리 번호 위치와 사진 밝기를 확인하고 다시 올려 주세요.' : pass ? '통과! 종이 글씨가 본보기와 85% 넘게 닮았어요.' : `통과까지 ${T.PASS - res.total}점. 붉게 표시된 칸을 다시 연습해 보세요.`),
+        h('div', { class: 'detail' }, h('p', { class: 'verdict' }, empty ? '글씨를 찾지 못했습니다. 모서리 번호 위치와 사진 밝기를 확인하고 다시 올려 주세요.' : pass ? '통과! 종이 글씨가 본보기와 85% 넘게 닮았습니다.' : `통과까지 ${T.PASS - res.total}점. 붉게 표시된 칸을 다시 연습해 보세요.`),
           rw ? h('p', { class: 'gain' }, h('b', {}, `경험치 +${rw.xp}`), h('span', {}, h('i', { class: 'drop' }), `+${rw.coins}`), h('small', {}, '종이 연습은 경험치 1.5배')) : null,
           rw && rw.up ? h('p', { class: 'levelup' }, `레벨 ${rw.level} 달성!` + (rw.unlocked.length ? ' 새로 열림: ' + rw.unlocked.join(', ') : '')) : null)),
-        h('p', { class: 'muted small' }, '초록 본보기 위에 사진에서 읽은 내 글씨를 겹쳐 보여 줘요.'), cv);
+        h('p', { class: 'muted small' }, '초록 본보기 위에 사진에서 읽은 내 글씨를 겹쳐 보여 줍니다.'), cv);
       if (pass) out.firstChild.append(stampEl(stampOf(), true));
     }
     root.append(
@@ -480,36 +480,36 @@
 
   // ---------- 꾸미기 ----------
   function viewShop(root) {
-    if (!logged()) return lockedView(root, '레벨이 오르면 새 펜과 잉크 색이 열리고, 잉크방울로 종이와 도장을 뽑을 수 있어요.');
+    if (!logged()) return lockedView(root, '레벨이 오르면 새 펜과 잉크 색이 열리고, 잉크방울로 종이와 도장을 뽑을 수 있습니다.');
     const st = S.state, lv = level();
     const redraw = () => { root.replaceChildren(); viewShop(root); };
     const item = (on, locked, onclick, ...kids) => h('button', { type: 'button', class: 'item' + (on ? ' on' : '') + (locked ? ' locked' : ''), disabled: locked, 'aria-pressed': String(!!on), onclick }, kids);
     const penDemo = p => { const cv = h('canvas', { width: '120', height: '44' }); const pts = []; for (let i = 0; i <= 40; i++) pts.push([10 + i * 2.5, 22 + Math.sin(i / 5) * 12 * (1 - i / 80), i * (8 + 10 * Math.abs(Math.cos(i / 6)))]); drawInk(cv.getContext('2d'), { pts, pen: p, hex: cssVar('--ink') }, 60); return cv; };
     function gacha() {
-      if (st.coins < T.GACHA_COST) { T.toast(`잉크방울이 ${T.GACHA_COST - st.coins}개 모자라요. 연습을 통과하면 모을 수 있어요.`); return; }
+      if (st.coins < T.GACHA_COST) { T.toast(`잉크방울이 ${T.GACHA_COST - st.coins}개 모자랍니다. 연습을 통과하면 모을 수 있습니다.`); return; }
       const pool = T.PAPERS.slice(1).map(p => ['papers', p]).concat(T.STAMPS.slice(1).map(s => ['stamps', s]));
       let r = Math.random() * pool.reduce((a, [, x]) => a + T.RAR[x.rar].w, 0), got = pool[0];
       for (const p of pool) { r -= T.RAR[p[1].rar].w; if (r <= 0) { got = p; break; } }
       const [kind, it] = got, dup = st[kind].includes(it.id);
       st.coins -= T.GACHA_COST; if (dup) st.coins += 20; else st[kind].push(it.id); S.save();
       modal(h('div', { class: 'center pop' }, h('p', { class: 'rar ' + it.rar }, T.RAR[it.rar].name), kind === 'papers' ? paperSwatch(it) : stampEl(it),
-        h('h2', {}, kind === 'papers' ? it.name : `‘${it.text}’ 도장`), h('p', { class: 'muted' }, dup ? '이미 가진 아이템이라 잉크방울 20개를 돌려받았어요.' : '새 아이템이에요. 아래 모음에서 골라 쓸 수 있어요.'),
+        h('h2', {}, kind === 'papers' ? it.name : `‘${it.text}’ 도장`), h('p', { class: 'muted' }, dup ? '이미 가진 아이템이라 잉크방울 20개를 돌려받았습니다.' : '새 아이템입니다. 아래 모음에서 골라 쓸 수 있습니다.'),
         h('div', { class: 'row' }, !dup ? h('button', { class: 'btn', type: 'button', onclick: () => { st[kind === 'papers' ? 'paper' : 'stamp'] = it.id; S.save(); closeModal(); redraw(); } }, '바로 쓰기') : null, h('button', { class: 'btn ghost', type: 'button', onclick: () => { closeModal(); redraw(); } }, '닫기'))));
     }
     root.append(
-      h('section', { class: 'card' }, h('h2', {}, '펜'), h('p', { class: 'muted' }, `지금 레벨 ${lv}. 레벨이 오르면 새 펜이 열려요.`),
+      h('section', { class: 'card' }, h('h2', {}, '펜'), h('p', { class: 'muted' }, `지금 레벨 ${lv}. 레벨이 오르면 새 펜이 열립니다.`),
         h('div', { class: 'grid' }, T.PENS.map(p => item(st.pen === p.id, p.lv > lv, () => { st.pen = p.id; S.save(); redraw(); }, penDemo(p), h('b', {}, p.name), p.lv > lv ? h('small', {}, `Lv.${p.lv}에 열림`) : null)))),
       h('section', { class: 'card' }, h('h2', {}, '잉크 색'),
         h('div', { class: 'grid tight' }, T.COLORS.map(c => item(st.color === c.id, c.lv > lv, () => { st.color = c.id; S.save(); redraw(); }, h('i', { class: 'dot', style: 'background:' + (c.css || c.hex) }), h('b', {}, c.name), c.lv > lv ? h('small', {}, `Lv.${c.lv}`) : null)))),
-      h('section', { class: 'card gacha' }, h('h2', {}, '아이템 뽑기'), h('p', { class: 'muted' }, '종이 스킨 7종과 통과 도장 5종 가운데 하나가 나와요. 이미 가진 것이 나오면 20개를 돌려받아요.'),
+      h('section', { class: 'card gacha' }, h('h2', {}, '아이템 뽑기'), h('p', { class: 'muted' }, '종이 스킨 7종과 통과 도장 5종 가운데 하나가 나옵니다. 이미 가진 것이 나오면 20개를 돌려받습니다.'),
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: gacha }, h('i', { class: 'drop' }), `${T.GACHA_COST}개로 한 번 뽑기`), h('span', { class: 'muted' }, `가진 잉크방울 ${st.coins}개`))),
-      h('section', { class: 'card' }, h('h2', {}, '종이'), h('div', { class: 'grid' }, T.PAPERS.map(p => { const own = st.papers.includes(p.id); return item(st.paper === p.id, !own, () => { st.paper = p.id; S.save(); redraw(); }, paperSwatch(p), h('b', {}, p.name), h('small', {}, own ? T.RAR[p.rar].name : '뽑기로 얻어요')); }))),
-      h('section', { class: 'card' }, h('h2', {}, '통과 도장'), h('div', { class: 'grid' }, T.STAMPS.map(s => { const own = st.stamps.includes(s.id); return item(st.stamp === s.id, !own, () => { st.stamp = s.id; S.save(); redraw(); }, stampEl(s, true), h('small', {}, own ? T.RAR[s.rar].name : '뽑기로 얻어요')); }))));
+      h('section', { class: 'card' }, h('h2', {}, '종이'), h('div', { class: 'grid' }, T.PAPERS.map(p => { const own = st.papers.includes(p.id); return item(st.paper === p.id, !own, () => { st.paper = p.id; S.save(); redraw(); }, paperSwatch(p), h('b', {}, p.name), h('small', {}, own ? T.RAR[p.rar].name : '뽑기로 얻습니다')); }))),
+      h('section', { class: 'card' }, h('h2', {}, '통과 도장'), h('div', { class: 'grid' }, T.STAMPS.map(s => { const own = st.stamps.includes(s.id); return item(st.stamp === s.id, !own, () => { st.stamp = s.id; S.save(); redraw(); }, stampEl(s, true), h('small', {}, own ? T.RAR[s.rar].name : '뽑기로 얻습니다')); }))));
   }
 
   // ---------- 기록 ----------
   function viewRecord(root) {
-    if (!logged()) return lockedView(root, '점수, 빠르기, 레벨과 연속 연습 기록이 쌓여요.');
+    if (!logged()) return lockedView(root, '점수, 빠르기, 레벨과 연속 연습 기록이 쌓입니다.');
     const st = S.state, lv = level(), a = T.needXp(lv), b = T.needXp(lv + 1), d = st.day.d === T.today() ? st.day : { L: 0, M: 0, S: 0, bonus: 0 };
     const stat = (v, l) => h('div', { class: 'stat' }, h('b', {}, v), h('span', {}, l));
     const recent = st.hist.slice(0, 20).reverse();
@@ -518,32 +518,32 @@
       h('section', { class: 'card' }, h('h2', {}, `레벨 ${lv}`), h('div', { class: 'xpbar' }, h('i', { style: `width:${Math.round(((st.xp - a) / (b - a)) * 100)}%` })),
         h('p', { class: 'muted' }, `다음 레벨까지 경험치 ${b - st.xp}` + (nextPen || nextCol ? ` · 다음에 열리는 것: ${[nextPen && `${nextPen.name}(Lv.${nextPen.lv})`, nextCol && `${nextCol.name} 잉크(Lv.${nextCol.lv})`].filter(Boolean).join(', ')}` : '')),
         h('div', { class: 'stats' }, stat(String(st.streak || 0) + '일', '연속 연습'), stat(String(st.chars), '쓴 글자'), stat(String(st.hist.filter(x => x.s >= T.PASS).length), '최근 통과'), stat(String(st.coins), '잉크방울'))),
-      h('section', { class: 'card' }, h('h2', {}, '오늘의 세 가지 크기'), h('p', { class: 'muted' }, d.bonus ? '오늘 세 크기를 모두 통과했어요. 보너스를 받았어요.' : '큰 글씨, 중간 글씨, 작은 글씨를 하루에 모두 통과하면 경험치 50과 잉크방울 30개를 더 받아요.'),
+      h('section', { class: 'card' }, h('h2', {}, '오늘의 세 가지 크기'), h('p', { class: 'muted' }, d.bonus ? '오늘 세 크기를 모두 통과했습니다. 보너스를 받았습니다.' : '큰 글씨, 중간 글씨, 작은 글씨를 하루에 모두 통과하면 경험치 50과 잉크방울 30개를 더 받습니다.'),
         h('div', { class: 'stats three' }, Object.entries(T.SIZES).map(([k, v]) => h('div', { class: 'stat' + (d[k] ? ' done' : '') }, h('b', {}, d[k] ? '통과' : '아직'), h('span', {}, v.name), h('small', {}, st.best[k] ? `최고 ${st.best[k].s}점${st.best[k].cpm ? ' · ' + st.best[k].cpm + '글자/분' : ''}` : '기록 없음'))))),
       h('section', { class: 'card' }, h('h2', {}, '최근 점수'),
-        recent.length ? h('div', { class: 'chart', role: 'img', 'aria-label': '최근 연습 점수 막대 그래프. 가로선은 통과 기준 85점' }, h('i', { class: 'passline' }), recent.map(x => h('span', { class: x.s >= T.PASS ? 'ok' : '', style: `height:${Math.max(3, x.s)}%`, title: `${x.s}점` }))) : h('p', { class: 'muted' }, '아직 기록이 없어요. 연습 탭에서 첫 줄을 써 보세요.'),
+        recent.length ? h('div', { class: 'chart', role: 'img', 'aria-label': '최근 연습 점수 막대 그래프. 가로선은 통과 기준 85점' }, h('i', { class: 'passline' }), recent.map(x => h('span', { class: x.s >= T.PASS ? 'ok' : '', style: `height:${Math.max(3, x.s)}%`, title: `${x.s}점` }))) : h('p', { class: 'muted' }, '아직 기록이 없습니다. 연습 탭에서 첫 줄을 써 보세요.'),
         h('ul', { class: 'hist' }, st.hist.slice(0, 12).map(x => h('li', {}, h('b', { class: x.s >= T.PASS ? 'ok' : '' }, x.s + '점'), h('span', {}, `${T.SIZES[x.sz].name} · ${x.m === 'paper' ? '종이' : x.m === 'blank' ? '빈 틀' : '따라 쓰기'} · ${x.n}자${x.cpm ? ' · ' + x.cpm + '글자/분' : ''}`), h('time', {}, new Date(x.ts).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })))))));
   }
 
   // ---------- 바른 자세 ----------
-  const GRIP_SVG = '<svg viewBox="0 0 320 170" role="img" aria-label="연필을 종이와 약 60도로 기울이고 심에서 2.5~3cm 위를 잡는 그림"><line x1="20" y1="140" x2="300" y2="140" stroke="currentColor" stroke-width="2"/><g transform="translate(110 140) rotate(-60)"><rect x="18" y="-7" width="170" height="14" rx="3" fill="#f4c531" stroke="currentColor"/><polygon points="0,0 18,-7 18,7" fill="#e9d2a8" stroke="currentColor"/><rect x="44" y="-9" width="26" height="18" rx="6" fill="none" stroke="#d2382c" stroke-width="2.5" stroke-dasharray="4 3"/></g><path d="M150 140 A40 40 0 0 0 130 105" fill="none" stroke="currentColor"/><text x="156" y="124" font-size="14" fill="currentColor">약 60°</text><text x="176" y="78" font-size="13" fill="#d2382c">심에서 2.5~3cm 위를 잡아요</text><text x="22" y="160" font-size="12" fill="currentColor">종이</text></svg>';
+  const GRIP_SVG = '<svg viewBox="0 0 320 170" role="img" aria-label="연필을 종이와 약 60도로 기울이고 심에서 2.5~3cm 위를 잡는 그림"><line x1="20" y1="140" x2="300" y2="140" stroke="currentColor" stroke-width="2"/><g transform="translate(110 140) rotate(-60)"><rect x="18" y="-7" width="170" height="14" rx="3" fill="#f4c531" stroke="currentColor"/><polygon points="0,0 18,-7 18,7" fill="#e9d2a8" stroke="currentColor"/><rect x="44" y="-9" width="26" height="18" rx="6" fill="none" stroke="#d2382c" stroke-width="2.5" stroke-dasharray="4 3"/></g><path d="M150 140 A40 40 0 0 0 130 105" fill="none" stroke="currentColor"/><text x="156" y="124" font-size="14" fill="currentColor">약 60°</text><text x="176" y="78" font-size="13" fill="#d2382c">심에서 2.5~3cm 위를 잡습니다</text><text x="22" y="160" font-size="12" fill="currentColor">종이</text></svg>';
   function viewPosture(root) {
     const fig = h('div', { class: 'figure' }); fig.innerHTML = GRIP_SVG;
     const step = (t, d) => h('li', {}, h('b', {}, t), ' ', d);
     // 배움터에서는 학생 사진을 기기 밖으로 보내지 않는다. AI 평가 없이 스스로 살피는 점검표를 둔다
     const aiBox = h('section', { class: 'card' }, h('h2', {}, '스스로 살펴보기'), h('p', { class: 'muted' }, '짝과 서로의 손을 보며 하나씩 확인해 보세요.'),
-      h('ul', { class: 'plain' }, ['엄지와 검지가 서로 겹치지 않고 마주 보고 있나요?', '검지가 꺾여 하얗게 될 만큼 세게 누르고 있지 않나요?', '연필이 손등 쪽(엄지와 검지 사이)에 기대어 있나요?', '손날과 새끼손가락이 종이에 편하게 닿아 있나요?', '쓰고 있는 글자가 손에 가려지지 않고 보이나요?'].map(t => h('li', {}, t))));
+      h('ul', { class: 'plain' }, ['엄지와 검지가 서로 겹치지 않고 마주 보고 있나요?', '검지가 꺾여 하얗게 될 만큼 세게 누르고 있지 않습니까?', '연필이 손등 쪽(엄지와 검지 사이)에 기대어 있나요?', '손날과 새끼손가락이 종이에 편하게 닿아 있나요?', '쓰고 있는 글자가 손에 가려지지 않고 보이나요?'].map(t => h('li', {}, t))));
     root.append(
       h('section', { class: 'card' }, h('h2', {}, '바르게 펜 잡기'), fig,
         h('ol', { class: 'plain steps' },
-          step('세 손가락으로 잡아요.', '엄지와 검지로 연필을 가볍게 집고, 중지 첫 마디 옆면으로 아래를 받쳐요.'),
-          step('심에서 2.5~3cm 위를 잡아요.', '너무 아래를 잡으면 글자가 손에 가려지고, 너무 위를 잡으면 선이 흔들려요.'),
-          step('엄지와 검지가 겹치지 않게 해요.', '두 손가락 끝이 서로 마주 보고, 검지가 엄지보다 조금 앞에 와요.'),
-          step('연필을 약 60도로 기울여요.', '연필 몸통은 엄지와 검지 사이, 손등 쪽에 편하게 기대요.'),
-          step('힘을 빼요.', '손바닥 안에 달걀 하나를 쥔 듯 둥글게. 검지 끝이 하얗게 되면 너무 세게 누르는 거예요.'),
-          step('손날을 바닥에 붙여요.', '새끼손가락과 손날이 종이에 닿아 손을 받쳐 주면 선이 떨리지 않아요.'))),
+          step('세 손가락으로 잡습니다.', '엄지와 검지로 연필을 가볍게 집고, 중지 첫 마디 옆면으로 아래를 받칩니다.'),
+          step('심에서 2.5~3cm 위를 잡습니다.', '너무 아래를 잡으면 글자가 손에 가려지고, 너무 위를 잡으면 선이 흔들립니다.'),
+          step('엄지와 검지가 겹치지 않게 합니다.', '두 손가락 끝이 서로 마주 보고, 검지가 엄지보다 조금 앞에 옵니다.'),
+          step('연필을 약 60도로 기울입니다.', '연필 몸통은 엄지와 검지 사이, 손등 쪽에 편하게 기댑니다.'),
+          step('힘을 뺍니다.', '손바닥 안에 달걀 하나를 쥔 듯 둥글게. 검지 끝이 하얗게 되면 너무 세게 누르는 것입니다.'),
+          step('손날을 바닥에 붙입니다.', '새끼손가락과 손날이 종이에 닿아 손을 받쳐 주면 선이 떨리지 않습니다.'))),
       h('section', { class: 'card' }, h('h2', {}, '앉는 자세와 종이 놓기'),
-        h('ul', { class: 'plain' }, h('li', {}, '허리를 펴고 엉덩이를 의자 깊숙이 넣어 앉아요. 두 발은 바닥에 나란히 둬요.'), h('li', {}, '눈과 종이는 30cm쯤 떨어지게, 고개를 너무 숙이지 않아요.'), h('li', {}, '종이는 몸 가운데에서 쓰는 손 쪽으로 조금 옮겨 놓고, 반대 손으로 가볍게 눌러요.'), h('li', {}, '오른손잡이는 종이 왼쪽 위를, 왼손잡이는 오른쪽 위를 살짝 올려 기울이면 손목이 편해요.'), h('li', {}, '태블릿에 쓸 때도 같아요. 화면을 눕히고 손날을 화면에 붙인 채 ‘펜만 인식’을 켜 보세요.'))),
+        h('ul', { class: 'plain' }, h('li', {}, '허리를 펴고 엉덩이를 의자 깊숙이 넣어 앉습니다. 두 발은 바닥에 나란히 둡니다.'), h('li', {}, '눈과 종이는 30cm쯤 떨어지게, 고개를 너무 숙이지 않습니다.'), h('li', {}, '종이는 몸 가운데에서 쓰는 손 쪽으로 조금 옮겨 놓고, 반대 손으로 가볍게 누릅니다.'), h('li', {}, '오른손잡이는 종이 왼쪽 위를, 왼손잡이는 오른쪽 위를 살짝 올려 기울이면 손목이 편합니다.'), h('li', {}, '태블릿에 쓸 때도 같습니다. 화면을 눕히고 손날을 화면에 붙인 채 ‘펜만 인식’을 켜 보세요.'))),
       aiBox);
   }
 
