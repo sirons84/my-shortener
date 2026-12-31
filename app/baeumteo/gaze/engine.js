@@ -740,12 +740,12 @@ export function mount(root, { passages = [], nick = '', handoffKey = '' } = {}) 
           q.para || '', pp ? pp.dwell.toFixed(2) : '', pp ? label[pp.verdict] : '']; })] : [])]);
   };
   // 읽은 글을 「또박또박」으로 넘겨 따라 쓴다. 한 칸에 한 글자를 쓰므로 한글과 띄어쓰기만 남기고,
-  // 한 줄에 들어가게 문장을 40자 안쪽으로 끊는다. 넘기는 자리는 이 탭의 sessionStorage 다.
+  // 한 줄에 들어가게 문장을 40자 안쪽으로 끊는다. 숫자가 낀 낱말(1894년)은 뺀다. 넘기는 자리는 이 탭의 sessionStorage 다.
   $('btn-write').onclick = () => {
     const sentences = [];
     for (const para of result.d.paras || []) {
       for (const raw of para.split(/(?<=[.!?。])\s+|\n+/)) {
-        let words = raw.replace(/[^가-힣\s]/g, ' ').trim().split(/\s+/).filter(Boolean), line = '';
+        let words = raw.replace(/\S*\d\S*/g, ' ').replace(/[^가-힣\s]/g, ' ').trim().split(/\s+/).filter(Boolean), line = '';
         for (const w of words) {
           if (line && (line + ' ' + w).length > 40) { sentences.push(line); line = w; } else line = line ? line + ' ' + w : w;
         }

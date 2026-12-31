@@ -402,15 +402,15 @@
     }
     slider.addEventListener('input', () => { st.blend.t = +slider.value; drawCmp(); }); slider.addEventListener('change', () => S.save());
     const dl2 = h('button', { class: 'btn ghost', type: 'button', onclick: () => download(dl2, bspec(), 'Ttobak Blend', 'ttobak-blend.ttf') }, '융합 글씨체 폰트 받기 (TTF)');
-    const use = spec => { st.spec = spec; S.save(); location.hash = '#practice'; T.toast(T.specName(spec) + '로 연습해요.'); };
+    const pick = spec => { st.spec = spec; S.save(); location.hash = '#practice'; T.toast(T.specName(spec) + '로 연습해요.'); };
     root.append(
       h('section', { class: 'card' }, h('h2', {}, '내 글씨체'), h('label', { for: 'tryText', class: 'lab' }, '내 글씨체로 써 보기'), typed, prev,
-        h('div', { class: 'row' }, dl1, h('button', { class: 'btn ghost', type: 'button', onclick: () => use({ kind: 'mine' }) }, '내 글씨체로 연습하기')),
+        h('div', { class: 'row' }, dl1, h('button', { class: 'btn ghost', type: 'button', onclick: () => pick({ kind: 'mine' }) }, '내 글씨체로 연습하기')),
         h('p', { class: 'muted small' }, '폰트에는 한글 2,350자와 자모, 문장 부호 네 개(. , ! ?)가 들어가요. 숫자와 영문은 기본 글꼴로 보여요.')),
       h('section', { class: 'card' }, h('h2', {}, '오픈 글씨체와 합쳐 다듬기'),
         h('p', { class: 'muted' }, '획 모양은 내 글씨 그대로 두고, 획의 자리·길이·간격을 고른 글씨체에 맞춰 균형을 바로잡아요. 비율을 오른쪽으로 옮길수록 고른 글씨체에 가까워져요.'),
         chips, h('div', { class: 'ctl' }, h('label', { class: 'lab', for: 'blendT' }, '융합 비율'), slider, tVal), cmp,
-        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => use(bspec()) }, '융합 글씨체로 연습하기'), dl2)),
+        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pick(bspec()) }, '융합 글씨체로 연습하기'), dl2)),
       h('section', { class: 'card' }, h('h2', {}, '자모 고치기'), h('p', { class: 'muted' }, '마음에 들지 않는 자모를 누르면 그 글자만 다시 쓸 수 있어요.'), jamoGrid,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => capture(root, T.BASE_JAMO.slice(), {}) }, '처음부터 다시 만들기')), photoFontCard(root));
     drawPrev(); drawCmp();
