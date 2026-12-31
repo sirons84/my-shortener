@@ -33,6 +33,7 @@ const BAEUMTEO_ROUTES = {
   '/말모이': 'malmoi',
   '/외솔길': 'trail',
   '/눈길읽기': 'gaze',
+  '/또박또박': 'write',
   '/반': 'class',
 };
 

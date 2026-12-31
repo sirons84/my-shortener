@@ -18,7 +18,7 @@ const LS_HIST = 'eyeread.history'; // 회차별 요약(누적)
 const NQ = 3;
 
 /** root 안의 뼈대에 붙어 움직이기 시작한다. 돌려주는 함수를 부르면 카메라를 끄고 물러난다. */
-export function mount(root, { passages = [] } = {}) {
+export function mount(root, { passages = [], nick = '', handoffKey = '' } = {}) {
   const $ = (id) => root.querySelector('#gz-' + id);
   const SIM = new URLSearchParams(location.search).has('sim');
   const listeners = [];
@@ -53,7 +53,8 @@ export function mount(root, { passages = [] } = {}) {
   function initSetup() {
     const s = load(LS_SETUP) || {};
     const first = passages[0] || {};
-    $('reader').value = s.reader || '';
+    // 적어 둔 이름이 없으면 배움터의 다른 방에서 쓰는 별명을 넣어 둔다
+    $('reader').value = s.reader || nick || '';
     $('title').value = s.title ?? first.title ?? '';
     $('body').value = s.body ?? first.body ?? '';
     $('showdot').checked = !!s.showdot;
@@ -738,6 +739,24 @@ export function mount(root, { passages = [] } = {}) {
           q.c.length ? (q.ans === null ? '' : q.c[q.ans]) : (q.ans || ''), q.c.length ? q.c[q.a] : '', q.ok === null ? '' : q.ok ? 'O' : 'X',
           q.para || '', pp ? pp.dwell.toFixed(2) : '', pp ? label[pp.verdict] : '']; })] : [])]);
   };
+  // 읽은 글을 「또박또박」으로 넘겨 따라 쓴다. 한 칸에 한 글자를 쓰므로 한글과 띄어쓰기만 남기고,
+  // 한 줄에 들어가게 문장을 40자 안쪽으로 끊는다. 넘기는 자리는 이 탭의 sessionStorage 다.
+  $('btn-write').onclick = () => {
+    const sentences = [];
+    for (const para of result.d.paras || []) {
+      for (const raw of para.split(/(?<=[.!?。])\s+|\n+/)) {
+        let words = raw.replace(/[^가-힣\s]/g, ' ').trim().split(/\s+/).filter(Boolean), line = '';
+        for (const w of words) {
+          if (line && (line + ' ' + w).length > 40) { sentences.push(line); line = w; } else line = line ? line + ' ' + w : w;
+        }
+        if (line.replace(/\s/g, '').length >= 4) sentences.push(line.slice(0, 40));
+      }
+    }
+    if (!sentences.length) { alertNoHangul(); return; }
+    try { sessionStorage.setItem(handoffKey || 'oesol.read2write', JSON.stringify({ title: result.d.title || '', sentences: sentences.slice(0, 60) })); } catch { /* 넘기지 못해도 방은 열린다 */ }
+    window.location.assign('/배움터/또박또박');
+  };
+  function alertNoHangul() { const b = $('btn-write'); b.textContent = '따라 쓸 한글 문장이 없습니다'; b.disabled = true; }
   $('btn-new').onclick = () => { stopReplay(); $('btn-last').hidden = !load(LS_LAST); refreshHist(); show('setup'); };
 
   initSetup();

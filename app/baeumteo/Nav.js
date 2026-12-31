@@ -33,6 +33,7 @@ const ROOMS = [
   ['/배움터/말모이', '말모이', 'malmoi'],
   ['/배움터/외솔길', '외솔길', 'trail'],
   ['/배움터/눈길읽기', '눈길 읽기', 'gaze'],
+  ['/배움터/또박또박', '또박또박', 'write'],
   ['/배움터/반', '반 코드', 'class'],
 ];
 
@@ -54,6 +55,7 @@ function roomOf(pathname) {
   if (tail.includes('말모이') || tail.includes('malmoi')) return 'malmoi';
   if (tail.includes('외솔길') || tail.includes('trail')) return 'trail';
   if (tail.includes('눈길읽기') || tail.includes('gaze')) return 'gaze';
+  if (tail.includes('또박또박') || tail.includes('write')) return 'write';
   if (tail.includes('반') || tail.includes('class')) return 'class';
   return '';
 }
