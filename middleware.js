@@ -32,21 +32,8 @@ const BAEUMTEO_ROUTES = {
   '/한글리듬': 'rhythm',
   '/말모이': 'malmoi',
   '/외솔길': 'trail',
-  '/눈길읽기': 'gaze',
-  '/또박또박': 'write',
-  '/문해력': 'literacy',
   '/반': 'class',
 };
-
-// 사이트 전체는 next.config.mjs 에서 카메라를 막아 둔다. 앞 카메라로 눈길을 따라가는
-// 「눈길 읽기」 한 방에만, 같은 출처에 한해 열어 준다. 영상은 기기 밖으로 나가지 않는다.
-const CAMERA_ROOMS = new Set(['gaze']);
-function withCamera(room, res) {
-  if (CAMERA_ROOMS.has(room)) {
-    res.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
-  }
-  return res;
-}
 
 export function middleware(req) {
   const { pathname } = req.nextUrl;
@@ -78,7 +65,7 @@ export function middleware(req) {
   // 배움터 하위 라우트(/baeumteo/dictionary 등)로 바로 들어온 요청도 통과시킨다.
   // 여기서 막으면 리라이트한 요청이 다시 단축 주소 핸들러로 떨어진다.
   if (pathname.startsWith('/baeumteo/')) {
-    return withCamera(pathname.split('/')[2], NextResponse.next());
+    return NextResponse.next();
   }
 
   // 누리집 공방: 주소는 /공방 으로 보여주고 내부 경로(/gongbang)로 넘긴다
@@ -99,7 +86,7 @@ export function middleware(req) {
     if (rest === '') return NextResponse.rewrite(new URL('/baeumteo', req.url));
 
     const inner = BAEUMTEO_ROUTES[rest];
-    if (inner) return withCamera(inner, NextResponse.rewrite(new URL(`/baeumteo/${inner}`, req.url)));
+    if (inner) return NextResponse.rewrite(new URL(`/baeumteo/${inner}`, req.url));
 
     // 없는 배움터 하위 주소는 단축 주소로 넘기지 않고 배움터에서 끝낸다
     return NextResponse.rewrite(new URL('/baeumteo/none', req.url));
