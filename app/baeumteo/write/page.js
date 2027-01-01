@@ -5,7 +5,6 @@
 
 import styles from './page.module.css';
 import Write from './Write';
-import Steps from '../literacy/Steps';
 
 export const metadata = {
   title: '또박또박 · 외솔 배움터',
@@ -15,27 +14,11 @@ export const metadata = {
 };
 
 export default function WritePage() {
+  // 방 전체가 패드 화면을 덮는다(write.css 의 .tb). 머리글은 두지 않고, 쓰는 자리를 먼저 보인다.
   return (
     <div className={styles.page}>
-      <header className={styles.head}>
-        <div className={styles.wrap}>
-          <h1>또박또박</h1>
-          <p>
-            한 칸에 한 글자, 본보기 글씨를 따라 씁니다. 다 쓰면 본보기와 얼마나 닮았는지, 얼마나 빨리 썼는지 알려
-            줍니다. 85점을 넘기면 통과입니다. 「눈길 읽기」에서 읽은 글을 가져와 따라 쓸 수도 있습니다.
-          </p>
-          <p className={styles.small}>
-            기록과 내 글씨체는 이 기기에만 남고 서버로 보내지 않습니다. 종이에 쓴 글씨 사진도 기기 안에서만
-            살펴봅니다. 태블릿 펜으로 쓸 때는 「펜만 인식」을 켜세요. 순위는 없습니다.
-          </p>
-          <Steps here="write" />
-        </div>
-      </header>
-      <hr className={styles.rule} />
-
-      <div className={styles.wrap}>
-        <Write />
-      </div>
+      <h1 className={styles.hidden}>또박또박</h1>
+      <Write />
     </div>
   );
 }

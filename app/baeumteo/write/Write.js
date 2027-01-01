@@ -81,12 +81,19 @@ export default function Write() {
 
   return (
     <div ref={root} className="tb">
-      <div className="bar">
+      {/* 패드 한 화면을 통째로 쓴다. 배움터 머리와 바닥은 가리고, 돌아가는 길만 이 줄에 둔다 */}
+      <div className="topbar">
+        <a className="home" href="/배움터/문해력" aria-label="외솔 문해력으로 돌아가기">‹ 문해력</a>
+        <nav className="steps" aria-label="외솔 문해력">
+          <a href="/배움터/눈길읽기">읽기</a>
+          <a href="/배움터/또박또박" className="on" aria-current="page">쓰기</a>
+          <a href="/배움터/문해력#record">돌아보기</a>
+        </nav>
         <nav className="tabs" aria-label="또박또박 화면">
           <a href="#practice">연습</a>
           <a href="#myfont">내 글씨체</a>
-          <a href="#paper">종이 연습</a>
-          <a href="#posture">바른 자세</a>
+          <a href="#paper">종이</a>
+          <a href="#posture">자세</a>
           <a href="#shop">꾸미기</a>
           <a href="#record">기록</a>
         </nav>

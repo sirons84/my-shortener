@@ -64,15 +64,22 @@
       this.strokes = []; this.past = []; this.future = []; this.tool = 'pen'; this.cell = 80; this.locked = false; this.cur = null; this.erasing = null; this.eraserPos = null; this.firstDown = 0; this.lastUp = 0; this.onInk = null;
       const pos = e => { const r = this.ink.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, performance.now()]; };
       this.applyMode();
-      for (const t of ['touchstart', 'touchmove']) this.ink.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+      for (const t of ['touchstart', 'touchmove', 'touchend']) this.ink.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+      // S펜 옆 단추나 길게 누르기로 메뉴·글자 고르기가 뜨면 쓰던 획이 끊긴다
+      for (const t of ['contextmenu', 'selectstart', 'dragstart']) this.ink.addEventListener(t, e => e.preventDefault());
       this.ink.addEventListener('pointerdown', e => {
-        if (this.locked || this.cur || this.erasing != null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (this.locked || (e.pointerType === 'mouse' && e.button !== 0)) return;
         if (S.state.penOnly && e.pointerType === 'touch') { e.preventDefault(); return; } // 펜 전용: 손가락과 손바닥은 무시한다
-        if (e.pointerType === 'pen' && !S.state.penOnly && !penHinted) { penHinted = true; T.toast('펜을 쓰고 있습니다. ‘펜만 인식’을 켜면 손이 닿아도 글씨가 써지지 않습니다.'); }
+        // 펜을 처음 쓰면 펜만 인식으로 바꾼다. 손바닥이 먼저 닿아 그어진 선이 있으면 지우고 펜 획을 받는다
+        if (e.pointerType === 'pen') {
+          if (!S.state.penOnly && !penHinted) { penHinted = true; S.state.penOnly = true; S.save(); T.onPenOnly && T.onPenOnly(); T.toast('펜을 알아챘습니다. 지금부터 펜만 인식합니다.'); }
+          if (this.cur && this.cur.type === 'touch') { this.strokes = this.strokes.filter(x => x !== this.cur); this.cur = null; this.past.pop(); }
+        }
+        if (this.cur || this.erasing != null) return;
         e.preventDefault(); try { this.ink.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
         this.past.push(this.strokes.slice()); if (this.past.length > 80) this.past.shift(); this.future = [];
         if (this.tool === 'eraser') { this.erasing = e.pointerId; this.eraseAt(pos(e)); }
-        else { this.cur = { pts: [pos(e)], pen: penOf(), hex: inkHex(), id: e.pointerId }; this.strokes.push(this.cur); if (!this.firstDown) this.firstDown = performance.now(); }
+        else { this.cur = { pts: [pos(e)], pen: penOf(), hex: inkHex(), id: e.pointerId, type: e.pointerType }; this.strokes.push(this.cur); if (!this.firstDown) this.firstDown = performance.now(); }
         this.redraw(); this.onInk && this.onInk();
       });
       this.ink.addEventListener('pointermove', e => {
@@ -123,11 +130,12 @@
     const bPen = h('button', { type: 'button', onclick: () => set('pen') }, '펜'), bEr = h('button', { type: 'button', onclick: () => set('eraser') }, '지우개');
     const set = t => { pad.tool = t; bPen.className = t === 'pen' ? 'on' : ''; bEr.className = t === 'eraser' ? 'on' : ''; bPen.setAttribute('aria-pressed', String(t === 'pen')); bEr.setAttribute('aria-pressed', String(t === 'eraser')); pad.ink.style.cursor = t === 'eraser' ? 'cell' : 'crosshair'; };
     const only = h('input', { type: 'checkbox', id: 'penOnly' + Math.random().toString(36).slice(2, 7) }); only.checked = !!S.state.penOnly;
-    only.addEventListener('change', () => { S.state.penOnly = only.checked; S.save(); pad.applyMode(); T.toast(only.checked ? '펜만 인식합니다. 화면을 움직일 때는 칸 바깥을 밀어 주세요.' : '손가락과 펜 모두로 쓸 수 있습니다.'); });
+    only.addEventListener('change', () => { S.state.penOnly = only.checked; S.save(); pad.applyMode(); T.toast(only.checked ? '펜만 인식합니다. 손이 닿아도 글씨가 써지지 않습니다.' : '손가락과 펜 모두로 쓸 수 있습니다.'); });
     set(pad.tool);
-    return h('div', { class: 'row tools' }, h('div', { class: 'seg', role: 'group', 'aria-label': '도구' }, bPen, bEr),
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => pad.undo() }, '되돌리기'), h('button', { class: 'btn ghost', type: 'button', onclick: () => pad.redo() }, '다시 실행'),
-      h('button', { class: 'btn ghost', type: 'button', onclick: onClear }, '모두 지우기'), h('label', { class: 'check', for: only.id }, only, '펜만 인식 (손 터치 무시)'));
+    T.onPenOnly = () => { only.checked = !!S.state.penOnly; };
+    return h('div', { class: 'tools' }, h('div', { class: 'seg', role: 'group', 'aria-label': '도구' }, bPen, bEr),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => pad.undo() }, '되돌리기'), h('button', { class: 'btn ghost', type: 'button', onclick: () => pad.redo() }, '다시'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: onClear }, '모두 지우기'), h('label', { class: 'check', for: only.id }, only, '펜만 인식'));
   }
   function gridCell(c, x, y, cell, paper, model) {
     if (model) { c.fillStyle = paper.dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.045)'; c.fillRect(x, y, cell, cell); }
@@ -190,12 +198,15 @@
     function drawControls() {
       const custom = h('input', { id: 'customText', type: 'text', maxlength: '40', placeholder: '연습할 글을 한글로 적어 주세요', value: st.custom || '' });
       custom.addEventListener('change', () => { st.custom = custom.value; S.save(); build(); });
+      const sets = Object.entries(T.SETS).map(([k, v]) => [k, v.name]).concat([['custom', '직접 입력']]);
+      const setSel = h('select', { id: 'tb-set', 'aria-label': '글감' }, sets.map(([k, name]) => h('option', { value: k, selected: k === st.set }, name)));
+      setSel.addEventListener('change', () => { st.set = setSel.value; st.idx = T.pickIdx(st.set); back.length = 0; S.save(); drawControls(); build(); });
       controls.replaceChildren(...[
-        h('div', { class: 'ctl' }, h('span', { class: 'lab' }, '글씨체'), h('button', { class: 'btn ghost pick', type: 'button', onclick: () => pickFont(() => { drawControls(); build(); }) }, T.specName(st.spec), h('i', { class: 'caret' }))),
-        h('div', { class: 'ctl' }, h('span', { class: 'lab' }, '방식'), seg([['trace', '희미한 글씨 따라 쓰기'], ['blank', '빈 틀에 쓰기']], st.mode, v => { st.mode = v; S.save(); drawControls(); build(); }, '연습 방식')),
-        h('div', { class: 'ctl' }, h('span', { class: 'lab' }, '크기'), seg(Object.entries(T.SIZES).map(([k, v]) => [k, v.name]), st.size, v => { st.size = v; if (st.set !== 'custom') st.set = T.SIZES[v].set; st.idx = T.pickIdx(st.set); back.length = 0; S.save(); drawControls(); build(); }, '글씨 크기')),
-        h('div', { class: 'ctl' }, h('span', { class: 'lab' }, '글감'), seg(Object.entries(T.SETS).map(([k, v]) => [k, v.name]).concat([['custom', '직접 입력']]), st.set, v => { st.set = v; st.idx = T.pickIdx(st.set); back.length = 0; S.save(); drawControls(); build(); }, '글감')),
-        st.set === 'custom' ? h('div', { class: 'ctl' }, h('label', { class: 'lab', for: 'customText' }, '연습할 글'), custom) : null].filter(Boolean));
+        h('button', { class: 'btn ghost pick', type: 'button', 'aria-label': '글씨체 고르기', onclick: () => pickFont(() => { drawControls(); build(); }) }, T.specName(st.spec), h('i', { class: 'caret' })),
+        seg([['trace', '따라 쓰기'], ['blank', '빈 틀']], st.mode, v => { st.mode = v; S.save(); drawControls(); build(); }, '연습 방식'),
+        seg([['L', '크게'], ['M', '중간'], ['S', '작게']], st.size, v => { st.size = v; if (st.set !== 'custom' && st.set !== 'read') st.set = T.SIZES[v].set; st.idx = T.pickIdx(st.set); back.length = 0; S.save(); drawControls(); build(); }, '글씨 크기'),
+        h('label', { class: 'pickset' }, h('span', {}, '글감'), setSel),
+        st.set === 'custom' ? custom : null].filter(Boolean));
     }
     function paint(scores) {
       const c = pad.bgCtx(), paper = paperOf();
@@ -212,12 +223,18 @@
       });
     }
     async function build() {
-      const my = ++token, t = text(), W = Math.max(200, padWrap.clientWidth);
-      scored = false; result.replaceChildren(); padWrap.querySelector('.stamp')?.remove();
+      const my = ++token, t = text(), W = Math.max(200, padWrap.clientWidth - 8), H = Math.max(120, padWrap.clientHeight - 8);
+      scored = false; result.replaceChildren(); root.querySelector('.practice')?.classList.remove('scored'); padWrap.querySelector('.stamp')?.remove();
       await T.prepare(st.spec, t); if (my !== token) return;
-      const sz = T.SIZES[st.size]; cell = Math.min(sz.cell, Math.floor(W / 2));
-      const lines = T.wrap(t, Math.max(1, Math.floor(W / cell))).slice(0, sz.rows), cols = Math.max(...lines.map(l => [...l].length));
-      lay = { cols, rows: lines.length * (st.mode === 'blank' ? 2 : 1), model: [], all: [], cells: [] };
+      // 칸 크기는 쓸 자리(너비와 높이)에 맞춘다. 크기별로 한 줄에 놓는 칸 수와 가장 큰 칸이 다르다
+      const sz = T.SIZES[st.size], fit = { L: [6, 240], M: [10, 140], S: [16, 84] }[st.size], mul = st.mode === 'blank' ? 2 : 1;
+      let lines = [], cols = 1; cell = 0;
+      for (let per = Math.min(fit[0], Math.max(2, [...t].length)); per >= 2; per--) {
+        const ls = T.wrap(t, per).slice(0, sz.rows), cs = Math.max(...ls.map(l => [...l].length)), c = Math.floor(Math.min(fit[1], W / cs, H / (ls.length * mul)));
+        if (c > cell) { cell = c; lines = ls; cols = cs; }
+      }
+      cell = Math.max(36, cell);
+      lay = { cols, rows: lines.length * mul, model: [], all: [], cells: [] };
       lines.forEach((line, i) => {
         const wr = st.mode === 'blank' ? i * 2 + 1 : i;
         if (st.mode === 'blank') lay.model[wr - 1] = true;
@@ -237,7 +254,7 @@
       const scores = lay.cells.map((cl, i) => T.scoreCell(buckets[i], T.charPts(cl.ch, st.spec), st.mode));
       const total = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), n = lay.cells.length;
       const secs = Math.max(1, (pad.lastUp - pad.firstDown) / 1000), cpm = Math.round((n / secs) * 60), pass = total >= T.PASS;
-      scored = true; pad.locked = true; clearInterval(tick); paint(scores);
+      scored = true; pad.locked = true; clearInterval(tick); paint(scores); root.querySelector('.practice')?.classList.add('scored');
       const rw = logged() ? T.reward({ score: total, chars: n, size: st.size, mode: st.mode, cpm }) : null;
       if (pass) padWrap.append(stampEl(stampOf()));
       const weak = lay.cells.filter((_, i) => scores[i] < T.PASS).map(c => c.ch);
@@ -256,11 +273,10 @@
       else timer.textContent = '0.0초';
     };
     padWrap.append(pad.el);
-    root.append(h('section', { class: 'card' }, controls),
-      h('section', { class: 'card stage' }, padWrap,
-        padTools(pad, build),
-        h('div', { class: 'row between' }, h('div', { class: 'row' }, h('button', { class: 'btn ghost', type: 'button', onclick: prevText }, '이전 글'), h('button', { class: 'btn ghost', type: 'button', onclick: nextText }, '다른 글')),
-          h('div', { class: 'row' }, timer, h('button', { class: 'btn', type: 'button', onclick: grade }, '채점하기'))), result));
+    const foot = h('div', { class: 'pfoot' }, padTools(pad, build),
+      h('div', { class: 'tools end' }, h('button', { class: 'btn ghost', type: 'button', onclick: prevText }, '이전 글'), h('button', { class: 'btn ghost', type: 'button', onclick: nextText }, '다른 글'), timer, h('button', { class: 'btn go', type: 'button', onclick: grade }, '채점하기')));
+    // 한 화면에 들어오게: 위에 고르는 줄, 가운데 쓰는 자리, 아래에 도구. 채점 결과는 도구 줄 자리에 뜬다
+    root.append(h('section', { class: 'practice' }, controls, padWrap, foot, result));
     drawControls(); build();
     let rz; const onResize = () => { clearTimeout(rz); rz = setTimeout(() => { if (!document.body.contains(padWrap)) return window.removeEventListener('resize', onResize); if (!pad.strokes.length) build(); }, 200); };
     window.addEventListener('resize', onResize);
@@ -552,7 +568,7 @@
   function route() {
     const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'practice', root = $('#view');
     ROOT.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + name));
-    root.replaceChildren(); VIEWS[name](root); renderTop();
+    root.replaceChildren(); root.className = 'view v-' + name; root.scrollTop = 0; VIEWS[name](root); renderTop();
   }
   const onHash = () => route();
   /** 방을 연다. opts.read 는 눈길 읽기에서 넘겨받은 글 { title, sentences } */
@@ -565,8 +581,9 @@
     const text = !!read;
     if (text) { if (location.hash && location.hash !== '#practice') history.replaceState(null, '', location.pathname + location.search); }
     window.addEventListener('hashchange', onHash);
+    document.documentElement.classList.add('tb-open'); // 쓰는 동안 바탕이 밀리거나 당겨서 새로 고쳐지지 않게
     route();
     if (text) T.toast(`「${read.title || '읽은 글'}」을 따라 써 보세요.`); else if (!S.state.nick) askNick(false);
-    return () => { window.removeEventListener('hashchange', onHash); S.flush(); ROOT = document; };
+    return () => { window.removeEventListener('hashchange', onHash); document.documentElement.classList.remove('tb-open'); S.flush(); ROOT = document; };
   };
 })();

@@ -11,3 +11,5 @@
 .head { padding: 44px 0 34px; }
 .head h1 { font-size: 34px; letter-spacing: -0.01em; }
 .head p { margin: 14px 0 0; max-width: 62ch; }
+
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -11,3 +11,9 @@
 .head { padding: 44px 0 34px; }
 .head h1 { font-size: 34px; letter-spacing: -0.01em; }
 .head p { margin: 14px 0 0; max-width: 62ch; }
+
+/* 패드: 머리글을 줄여 아래 화면이 바로 보이게 한다 */
+.head { padding: 20px 0 18px; }
+.head h1 { font-size: 26px; }
+.head p { margin: 8px 0 0; max-width: 80ch; font-size: 15px; }
+.head .small { font-size: 13px; }
