@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 
 import './gaze.css';
+import '../literacy/shell.css';
 import { mount } from './engine';
 import config from '../../../data/games/gaze.json';
 import { loadSave, READ_TO_WRITE_KEY } from '../../../lib/baeumteo/save';
@@ -21,11 +22,11 @@ export default function Gaze() {
     <div ref={root} className="gz">
       {/* 또박또박과 같은 윗줄. 읽기·보정·문제 화면에서는 가려진다 */}
       <div className="topbar">
-        <a className="home" href="/배움터/문해력" aria-label="외솔 문해력으로 돌아가기">‹ 문해력</a>
+        <a className="home" href="/배움터/문해력" aria-label="외솔 문해력 소개로 돌아가기">‹ 문해력</a>
         <nav className="steps" aria-label="외솔 문해력">
           <a href="/배움터/눈길읽기" className="on" aria-current="page">읽기</a>
           <a href="/배움터/또박또박">쓰기</a>
-          <a href="/배움터/문해력#record">돌아보기</a>
+          <a href="/배움터/돌아보기">돌아보기</a>
         </nav>
         <span className="where">눈길 읽기</span>
         <span className="note">카메라 영상은 이 기기 안에서만 쓰이고 저장하지 않습니다</span>

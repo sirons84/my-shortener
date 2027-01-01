@@ -35,6 +35,7 @@ const BAEUMTEO_ROUTES = {
   '/눈길읽기': 'gaze',
   '/또박또박': 'write',
   '/문해력': 'literacy',
+  '/돌아보기': 'review',
   '/반': 'class',
 };
 

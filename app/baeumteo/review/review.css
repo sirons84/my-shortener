@@ -1,0 +1,20 @@
+/* 파일 경로: app/baeumteo/review/review.css — 돌아보기
+   틀과 단추는 literacy/shell.css 와 write.css 의 .tb 규칙을 함께 쓴다. 여기에는 표와 숫자만 둔다. */
+.rv { position: fixed; inset: 0; z-index: 60; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.rv .rv-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px; }
+.rv .card { max-width: 1240px; margin: 0 auto; display: block; }
+.rv h2 { margin: 0 0 14px; }
+.rv h3 { font-size: 17px; margin: 0 0 8px; }
+.rv .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line); border-radius: 2px; background: #fff; margin: 0 0 24px; }
+.rv .stats div { padding: 14px 16px; border-right: 1px solid var(--line); }
+.rv .stats dt { font-size: 13px; color: var(--ink-2); }
+.rv .stats dd { margin: 4px 0 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rv .stats dd small { font-size: 14px; font-weight: 400; color: var(--ink-2); margin-left: 3px; }
+.rv .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 28px; margin-bottom: 16px; }
+.rv .table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rv .table th { text-align: left; font-weight: 400; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.rv .table td { border-bottom: 1px solid var(--line); padding: 10px 8px 10px 0; vertical-align: top; }
+.rv .table small { color: var(--ink-2); }
+.rv .pass { color: var(--accent); font-weight: 600; }
+.rv .small { color: var(--ink-2); font-size: 14px; }
+.rv .clear { margin-top: 14px; color: #8a3b2e; }

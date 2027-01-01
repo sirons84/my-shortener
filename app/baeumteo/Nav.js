@@ -54,7 +54,7 @@ function roomOf(pathname) {
   if (tail.includes('한글리듬') || tail.includes('rhythm')) return 'rhythm';
   if (tail.includes('말모이') || tail.includes('malmoi')) return 'malmoi';
   if (tail.includes('외솔길') || tail.includes('trail')) return 'trail';
-  if (/눈길읽기|gaze|또박또박|write|문해력|literacy/.test(tail)) return 'literacy';
+  if (/눈길읽기|gaze|또박또박|write|돌아보기|review|문해력|literacy/.test(tail)) return 'literacy';
   if (tail.includes('반') || tail.includes('class')) return 'class';
   return '';
 }

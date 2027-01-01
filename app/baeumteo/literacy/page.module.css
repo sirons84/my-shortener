@@ -22,21 +22,13 @@
 .no { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 1px solid var(--pine); border-radius: 50%; color: var(--pine); font-size: 14px; }
 .go { color: var(--pine); font-weight: 600; border-bottom: 1px solid var(--pine); }
 
-.record { margin-top: 44px; border-top: 1px solid var(--rule); padding-top: 28px; scroll-margin-top: 16px; }
-.record h2 { font-size: 24px; margin: 0 0 14px; }
-.record h3 { font-size: 17px; margin: 0 0 8px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: 2px; background: var(--paper); margin: 0 0 26px; }
-.stats div { padding: 14px 16px; border-right: 1px solid var(--rule); }
-.stats dt { font-size: 13px; color: var(--muted); }
-.stats dd { margin: 4px 0 0; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.stats dd small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 3px; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; margin-bottom: 16px; }
-.table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
-.table th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--rule); padding: 6px 8px 6px 0; }
-.table td { border-bottom: 1px solid var(--rule); padding: 8px 8px 8px 0; vertical-align: top; }
-.table small { color: var(--muted); }
-.pass { color: var(--pine); font-weight: 600; }
-.clear { margin-top: 12px; font: inherit; font-size: 15px; background: var(--paper); color: var(--alarm); border: 1px solid var(--rule); border-radius: 2px; padding: 10px 16px; min-height: 44px; cursor: pointer; }
+.way ul { margin: 0 0 14px; padding-left: 20px; color: var(--muted); font-size: 15px; line-height: 1.8; }
+.need { font-size: 14px; color: var(--muted); }
+.go { display: inline-block; margin-top: 4px; }
+.flow { margin-top: 40px; border-top: 1px solid var(--rule); padding-top: 26px; }
+.flow h2 { font-size: 22px; margin: 0 0 10px; }
+.flow ol { margin: 0; padding-left: 22px; line-height: 2; max-width: 70ch; }
+.flow a { color: var(--pine); }
 
 /* 패드: 머리글을 줄여 아래 화면이 바로 보이게 한다 */
 .head { padding: 20px 0 18px; }

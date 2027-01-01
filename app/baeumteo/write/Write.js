@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 import { Gaegu, Gowun_Batang, Gowun_Dodum, Hi_Melody, Nanum_Myeongjo, Nanum_Pen_Script } from 'next/font/google';
 
 import './write.css';
+import '../literacy/shell.css';
 import { loadSave, writeSave } from '../../../lib/baeumteo/save';
 import { checkNick } from '../../../lib/baeumteo/nick';
 
@@ -83,12 +84,13 @@ export default function Write() {
     <div ref={root} className="tb">
       {/* 패드 한 화면을 통째로 쓴다. 배움터 머리와 바닥은 가리고, 돌아가는 길만 이 줄에 둔다 */}
       <div className="topbar">
-        <a className="home" href="/배움터/문해력" aria-label="외솔 문해력으로 돌아가기">‹ 문해력</a>
+        <a className="home" href="/배움터/문해력" aria-label="외솔 문해력 소개로 돌아가기">‹ 문해력</a>
         <nav className="steps" aria-label="외솔 문해력">
           <a href="/배움터/눈길읽기">읽기</a>
           <a href="/배움터/또박또박" className="on" aria-current="page">쓰기</a>
-          <a href="/배움터/문해력#record">돌아보기</a>
+          <a href="/배움터/돌아보기">돌아보기</a>
         </nav>
+        <span className="where">또박또박</span>
         <nav className="tabs" aria-label="또박또박 화면">
           <a href="#practice">연습</a>
           <a href="#myfont">내 글씨체</a>
