@@ -10,12 +10,11 @@ import { useEffect, useRef } from 'react';
 import './gaze.css';
 import { mount } from './engine';
 import config from '../../../data/games/gaze.json';
-import { loadSave, READ_TO_WRITE_KEY } from '../../../lib/baeumteo/save';
 
 export default function Gaze() {
   const root = useRef(null);
 
-  useEffect(() => mount(root.current, { passages: config.passages, nick: loadSave().nick, handoffKey: READ_TO_WRITE_KEY }), []);
+  useEffect(() => mount(root.current, { passages: config.passages }), []);
 
   return (
     <div ref={root} className="gz">
@@ -131,7 +130,6 @@ export default function Gaze() {
               <button id="gz-btn-replay" className="ghost">시선 다시 보기</button>
               <button id="gz-btn-csv" className="ghost">시선 기록 CSV</button>
               <button id="gz-btn-csv2" className="ghost">문단·문제 요약 CSV</button>
-              <button id="gz-btn-write" className="ghost">이 글 따라 쓰기</button>
               <button id="gz-btn-new" className="primary">새로 읽기</button>
             </div>
           </div>

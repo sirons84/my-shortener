@@ -5,7 +5,6 @@
 
 import styles from './page.module.css';
 import Gaze from './Gaze';
-import Steps from '../literacy/Steps';
 
 export const metadata = {
   title: '눈길 읽기 · 외솔 배움터',
@@ -28,7 +27,6 @@ export default function GazePage() {
             카메라 영상은 이 기기 안에서만 쓰이고 저장하거나 보내지 않습니다. 기록도 이 기기에만 남습니다. 태블릿을
             거치대에 세우고 얼굴 쪽이 밝은 곳에서 쓰세요. 순위는 없습니다.
           </p>
-          <Steps here="read" />
         </div>
       </header>
       <hr className={styles.rule} />
