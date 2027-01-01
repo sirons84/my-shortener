@@ -38,7 +38,7 @@ export function mount(root, { passages = [], nick = '', handoffKey = '' } = {}) 
   // ───────────────────────── 화면 전환 ─────────────────────────
   function show(name) {
     root.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'gz-s-' + name));
-    root.scrollIntoView({ block: 'start' });
+    root.scrollTop = 0;
   }
   function loading(msg) {
     $('loading').hidden = !msg;

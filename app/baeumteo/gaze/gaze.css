@@ -151,10 +151,55 @@
 .gz select { max-width: 100%; }
 .gz .field > span { margin-top: 2px; }
 
-/* 패드: 준비 화면을 넓게 쓰고, 시작 단추는 늘 화면 아래에 보이게 한다 */
-.gz #gz-s-setup .panel { max-width: 1100px; padding: 20px 24px 0; }
-.gz #gz-s-setup textarea#gz-body { height: 168px; }
-.gz #gz-s-setup .actions { position: sticky; bottom: 0; z-index: 2; background: var(--card); border-top: 1px solid var(--line); margin: 16px -24px 0; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); }
-.gz #gz-s-setup .hint { padding-bottom: 16px; }
-.gz button.primary, .gz button.ghost { touch-action: manipulation; }
-.gz .screen.paper, .gz .screen.dark { overscroll-behavior: contain; }
+/* ───────── 패드 한 화면 (갤럭시 탭 기준) ─────────
+   또박또박과 같은 틀이다. 방이 화면을 통째로 덮어 배움터의 머리·바닥·바탕 무늬가 보이지 않는다.
+   읽기·보정·문제 화면에서는 윗줄도 가려 글만 남긴다. */
+.gz { position: fixed; inset: 0; z-index: 60; height: 100dvh; overflow-y: auto; overscroll-behavior: none; background: #faf8f2; -webkit-tap-highlight-color: transparent; }
+.gz .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0 14px; padding: 0 12px; min-height: 52px; background: #fffdf8; border-bottom: 1px solid var(--line); }
+.gz .topbar a { text-decoration: none; color: var(--ink-2); display: inline-flex; align-items: center; padding: 0 12px; white-space: nowrap; }
+.gz .topbar .home { color: var(--ink); font-weight: 600; padding-left: 4px; min-height: 52px; }
+.gz .topbar .steps { display: flex; align-items: center; }
+.gz .topbar .steps a { min-height: 36px; border: 1px solid var(--line); margin-left: -1px; font-size: 15px; }
+.gz .topbar .steps a.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.gz .topbar .where { font-weight: 700; margin-left: 8px; }
+.gz .topbar .note { margin-left: auto; color: var(--ink-2); font-size: 13px; text-align: right; }
+.gz:has(#gz-s-read.active) .topbar, .gz:has(#gz-s-quiz.active) .topbar, .gz:has(#gz-s-calib.active) .topbar { display: none; }
+.gz .screen { padding: 16px; min-height: 0; }
+.gz .screen.paper { min-height: 100dvh; }
+.gz .panel { background: #fffdf8; padding: 20px 24px; }
+.gz button.primary, .gz button.ghost { touch-action: manipulation; min-height: 52px; font-size: 17px; }
+.gz .actions.tight button { min-height: 44px; font-size: 15px; }
+.gz .seg button { min-height: 44px; }
+.gz select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: inherit; width: 100%; }
+
+/* 준비: 왼쪽에 글, 오른쪽에 읽는 사람·문제·글자 크기. 시작 단추는 늘 화면 아래에 있다 */
+.gz #gz-s-setup { padding-bottom: 0; }
+.gz #gz-s-setup .panel { max-width: 1240px; padding: 16px 24px 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+.gz #gz-s-setup .panel > h2 { grid-column: 1 / -1; margin: 0 0 12px; font-size: 20px; }
+.gz #gz-s-setup .panel > :nth-child(3) { grid-area: 2 / 1; }
+.gz #gz-s-setup .panel > :nth-child(4) { grid-area: 3 / 1; }
+.gz #gz-s-setup .panel > :nth-child(5) { grid-area: 4 / 1 / span 2; }
+.gz #gz-s-setup .panel > :nth-child(2) { grid-area: 2 / 2; }
+.gz #gz-s-setup .panel > :nth-child(6) { grid-area: 3 / 2 / span 2; }
+.gz #gz-s-setup .panel > :nth-child(7) { grid-area: 5 / 2; }
+.gz #gz-s-setup textarea#gz-body { height: clamp(180px, 100dvh - 470px, 520px); }
+.gz #gz-s-setup .actions { grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 2; background: #fffdf8; border-top: 1px solid var(--line); margin: 8px -24px 0; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); }
+.gz #gz-s-setup .actions .primary { min-width: 220px; }
+.gz #gz-s-setup .panel > .hint { grid-column: 1 / -1; padding-bottom: 12px; }
+@media (max-width: 900px) {
+  .gz #gz-s-setup .panel { display: block; }
+  .gz #gz-s-setup textarea#gz-body { height: 220px; }
+  .gz .topbar .note { display: none; }
+}
+/* 얼굴 맞추기: 가로 화면에서는 영상과 안내를 나란히 */
+@media (min-width: 900px) and (orientation: landscape) {
+  .gz #gz-s-camera .panel { max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .gz #gz-s-camera .panel > h2 { grid-column: 1 / -1; }
+  .gz #gz-s-camera .camwrap { grid-row: 2 / span 3; max-height: calc(100dvh - 200px); }
+}
+/* 읽기: 글을 화면 가운데 넓게, 마침 단추는 크게 */
+.gz .article { max-width: 920px; padding: 40px 40px 24px; }
+.gz .read-end { max-width: 920px; padding: 8px 40px 96px; }
+.gz .read-end .primary, .gz .quiz .primary { min-width: 220px; min-height: 56px; }
+.gz .quiz { max-width: 920px; padding: 36px 40px 96px; }
+.gz .panel.wide { max-width: 1240px; }

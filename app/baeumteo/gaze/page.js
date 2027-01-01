@@ -5,7 +5,6 @@
 
 import styles from './page.module.css';
 import Gaze from './Gaze';
-import Steps from '../literacy/Steps';
 
 export const metadata = {
   title: '눈길 읽기 · 외솔 배움터',
@@ -15,27 +14,11 @@ export const metadata = {
 };
 
 export default function GazePage() {
+  // 방 전체가 패드 화면을 덮는다(gaze.css 의 .gz). 배움터 머리글은 두지 않고 준비 화면을 먼저 보인다.
   return (
     <div className={styles.page}>
-      <header className={styles.head}>
-        <div className={styles.wrap}>
-          <h1>눈길 읽기</h1>
-          <p>
-            글을 읽는 동안 태블릿 앞 카메라로 눈길을 따라가, 어느 문단을 얼마나 읽었는지 살핍니다. 다 읽은 뒤에는
-            내용 확인 문제를 풀고, 답의 근거가 된 문단에 눈길이 얼마나 머물렀는지 함께 봅니다.
-          </p>
-          <p className={styles.small}>
-            카메라 영상은 이 기기 안에서만 쓰이고 저장하거나 보내지 않습니다. 기록도 이 기기에만 남습니다. 태블릿을
-            거치대에 세우고 얼굴 쪽이 밝은 곳에서 쓰세요. 순위는 없습니다.
-          </p>
-          <Steps here="read" />
-        </div>
-      </header>
-      <hr className={styles.rule} />
-
-      <div className={styles.wrap}>
-        <Gaze />
-      </div>
+      <h1 className={styles.hidden}>눈길 읽기</h1>
+      <Gaze />
     </div>
   );
 }

@@ -17,3 +17,5 @@
 .head h1 { font-size: 26px; }
 .head p { margin: 8px 0 0; max-width: 80ch; font-size: 15px; }
 .head .small { font-size: 13px; }
+
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

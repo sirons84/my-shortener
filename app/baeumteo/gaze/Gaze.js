@@ -19,10 +19,21 @@ export default function Gaze() {
 
   return (
     <div ref={root} className="gz">
+      {/* 또박또박과 같은 윗줄. 읽기·보정·문제 화면에서는 가려진다 */}
+      <div className="topbar">
+        <a className="home" href="/배움터/문해력" aria-label="외솔 문해력으로 돌아가기">‹ 문해력</a>
+        <nav className="steps" aria-label="외솔 문해력">
+          <a href="/배움터/눈길읽기" className="on" aria-current="page">읽기</a>
+          <a href="/배움터/또박또박">쓰기</a>
+          <a href="/배움터/문해력#record">돌아보기</a>
+        </nav>
+        <span className="where">눈길 읽기</span>
+        <span className="note">카메라 영상은 이 기기 안에서만 쓰이고 저장하지 않습니다</span>
+      </div>
       {/* 1. 준비 */}
       <section id="gz-s-setup" className="screen active">
         <div className="panel">
-              <h2>준비 <em>(선생님이 맞춰 둡니다)</em></h2>
+              <h2>읽을 글 준비 <em>선생님이 맞춰 둡니다</em></h2>
 
           <label className="field"><span>읽는 사람 <em>(선택)</em></span>
             <input id="gz-reader" type="text" autoComplete="off" placeholder="예: 3번" />
