@@ -332,7 +332,7 @@
         h('p', { class: 'muted' }, missing.length ? `읽지 못한 글자: ${missing.join(' ')}. ` + (still.length ? '저장한 뒤 ‘자모 고치기’에서 화면에 직접 써 넣을 수 있습니다.' : '이 글자들은 지금 글씨체의 것을 그대로 둡니다.') : '모든 칸을 읽었습니다. 모양이 이상한 글자는 저장한 뒤 ‘자모 고치기’에서 다시 쓸 수 있습니다.'),
         h('div', { class: 'jamogrid' }, T.BASE_JAMO.filter(k => jamo[k]).map(k => { const b = h('div', { class: 'jcell' }), cv = h('canvas', { width: '88', height: '88' }); T.drawStrokes(cv.getContext('2d'), T.thumb(jamo[k]), 0, 0, 88, ink, 0.05); b.append(cv); return b; })),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeModal }, '취소'),
-          h('button', { class: 'btn', type: 'button', onclick: async () => { closeModal(); await S.saveFont(Object.assign({}, S.font || {}, jamo)); T.toast('사진으로 내 글씨체를 만들었습니다.'); root.replaceChildren(); fontHome(root); } }, '이 글씨로 저장')));
+          h('button', { class: 'btn', type: 'button', onclick: async () => { closeModal(); const merged = Object.assign({}, S.font || {}, jamo); for (const key of Object.keys(jamo)) { delete merged[key + ':f']; delete merged[key + ':t']; } await S.saveFont(merged); T.toast('사진으로 내 글씨체를 만들었습니다.'); root.replaceChildren(); fontHome(root); } }, '이 글씨로 저장')));
     })));
     return h('section', { class: 'card' }, h('h2', {}, '종이에 써서 사진으로 만들기'),
       h('p', { class: 'muted' }, '견본지를 인쇄해 자모 24자를 펜으로 쓰고, 사진을 찍어 올리면 종이 글씨 그대로 글씨체가 만들어집니다.'),
@@ -355,9 +355,9 @@
   }
   function fontIntro(root) {
     root.replaceChildren(h('section', { class: 'card' }, h('h2', {}, '3분 글씨 쓰기로 내 글씨체 만들기'),
-      h('p', {}, '자음 14자와 모음 10자를 한 칸에 하나씩 써 주세요. 쓴 자모를 받침 있는 글자, 겹모음, 쌍자음까지 자동으로 조합해 한글 2,350자 글씨체를 만듭니다.'),
-      h('ul', { class: 'plain' }, h('li', {}, '평소 쓰는 대로, 칸을 넉넉히 채워서 써 주세요.'), h('li', {}, '마음에 안 들면 지우고 다시 쓸 수 있습니다. 나중에 한 자씩 고칠 수도 있습니다.'), h('li', {}, '완성된 글씨체는 TTF 폰트 파일로 받을 수 있습니다.')),
-      h('button', { class: 'btn', type: 'button', onclick: () => capture(root, T.BASE_JAMO.slice(), {}) }, '3분 글씨 쓰기 시작')), photoFontCard(root));
+      h('p', {}, '글자 28자를 한 칸에 하나씩 써 주세요. 쓴 글자에서 첫소리·모음·받침 모양을 따로 가려내, 받침 있는 글자와 겹모음, 쌍자음까지 조합해 한글 2,350자 글씨체를 만듭니다.'),
+      h('ul', { class: 'plain' }, h('li', {}, '평소 쓰는 대로, 칸을 넉넉히 채워서 써 주세요. 낯선 글자도 있지만 보이는 대로 쓰면 됩니다.'), h('li', {}, '첫소리 → 모음 → 받침 순서로 써 주세요.'), h('li', {}, '마음에 안 들면 지우고 다시 쓸 수 있습니다. 나중에 한 자씩 고칠 수도 있습니다.'), h('li', {}, '완성된 글씨체는 TTF 폰트 파일로 받을 수 있습니다.')),
+      h('button', { class: 'btn', type: 'button', onclick: () => capture(root, T.FONT_CHARS.slice(), {}) }, '3분 글씨 쓰기 시작')), photoFontCard(root));
   }
   function capture(root, queue, jamo) {
     const total = queue.length, pad = new InkPad(), size = Math.min(300, Math.max(200, root.clientWidth - 48));
@@ -365,14 +365,22 @@
     let i = 0;
     pad.cell = size; pad.resize(size, size);
     const bg = () => { const c = pad.bgCtx(), p = T.PAPERS[0]; c.fillStyle = p.bg; c.fillRect(0, 0, size, size); gridCell(c, 0, 0, size, p, false); };
-    const show = () => { const k = queue[i]; big.replaceChildren(h('b', {}, k), h('span', {}, T.JAMO_NAMES[k])); prog.textContent = `${i + 1} / ${total}`; pad.clear(); bg(); prevBtn.disabled = i === 0; };
+    const show = () => { const k = queue[i]; big.replaceChildren(h('b', {}, k), h('span', {}, T.JAMO_NAMES[k] || '이 글자를 써 주세요')); prog.textContent = `${i + 1} / ${total}`; pad.clear(); bg(); prevBtn.disabled = i === 0; };
     const prevBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (i > 0) { i--; show(); } } }, '이전 글자');
     const tm = setInterval(() => { if (!document.body.contains(clock)) return clearInterval(tm); const left = Math.max(0, 180 - Math.floor((Date.now() - t0) / 1000)); clock.textContent = left ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '천천히 마무리하세요'; }, 500);
     const next = async () => {
       if (!pad.strokes.length) { T.toast('칸 안에 글자를 써 주세요.'); return; }
-      jamo[queue[i]] = pad.strokes.map(s => T.rdp(s.pts.map(p => [p[0] / size, p[1] / size]), 0.006));
+      const k = queue[i], drawn = pad.strokes.map(s => T.rdp(s.pts.map(p => [p[0] / size, p[1] / size]), 0.006));
+      if (T.JAMO_NAMES[k]) { jamo[k] = drawn; jamo[k + ':f'] = null; jamo[k + ':t'] = null; } // 자모 하나를 고치면 그 자모의 자리별 모양도 새 것으로
+      else {
+        // 글자째 받은 것은 첫소리·모음·받침으로 갈라 담는다
+        const got = T.splitSyllable(k, drawn);
+        if (!got) { T.toast('획이 모자랍니다. 첫소리, 모음, 받침을 모두 써 주세요.'); return; }
+        for (const key in got) { jamo[key] = got[key]; if (key.endsWith(':t') && !jamo[key.slice(0, 1)]) jamo[key.slice(0, 1)] = got[key]; }
+      }
       if (++i < total) return show();
-      clearInterval(tm); await S.saveFont(Object.assign({}, S.font || {}, jamo));
+      clearInterval(tm); const merged = Object.assign({}, S.font || {}, jamo); for (const key in merged) if (!merged[key]) delete merged[key];
+      await S.saveFont(merged);
       T.toast(total > 1 ? '내 글씨체가 완성됐습니다.' : '글자를 고쳤습니다.'); root.replaceChildren(); fontHome(root);
     };
     root.replaceChildren(h('section', { class: 'card stage center' },
@@ -428,7 +436,7 @@
         chips, h('div', { class: 'ctl' }, h('label', { class: 'lab', for: 'blendT' }, '융합 비율'), slider, tVal), cmp,
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pick(bspec()) }, '융합 글씨체로 연습하기'), dl2)),
       h('section', { class: 'card' }, h('h2', {}, '자모 고치기'), h('p', { class: 'muted' }, '마음에 들지 않는 자모를 누르면 그 글자만 다시 쓸 수 있습니다.'), jamoGrid,
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => capture(root, T.BASE_JAMO.slice(), {}) }, '처음부터 다시 만들기')), photoFontCard(root));
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => capture(root, T.FONT_CHARS.slice(), {}) }, '처음부터 다시 만들기')), photoFontCard(root));
     drawPrev(); drawCmp();
   }
 
