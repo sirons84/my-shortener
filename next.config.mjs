@@ -19,6 +19,12 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      // 눈길 읽기 한 방에만 같은 출처로 카메라를 연다. 뒤에 적은 규칙이 앞의 값을 덮는다.
+      // (미들웨어에서도 같은 값을 붙이지만, 배포 환경에서 어느 쪽이 이기든 같게 하려고 여기에도 둔다.)
+      ...['/baeumteo/gaze', '/배움터/눈길읽기', encodeURI('/배움터/눈길읽기')].map((source) => ({
+        source,
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }],
+      })),
     ];
   },
 };

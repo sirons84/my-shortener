@@ -1,0 +1,237 @@
+/* 파일 경로: app/baeumteo/write/write.css — 또박또박 (손글씨)
+   눈길 읽기처럼 CSS 모듈이 아니라 .tb 아래의 전역 규칙을 쓴다. lib/app.js 가 화면을 직접
+   만들며 클래스 이름을 문자열로 쓰기 때문이다. 색은 layout.module.css 의 토큰을 이어 쓴다. */
+.tb {
+  --ground: transparent;
+  --sheet: #fffdf8;
+  --ink: #1f1d1a;
+  --ink-2: #6f6a60;
+  --rule: #7fa392;
+  --line: #d8d2c4;
+  --accent: #2f4a3e;
+  --accent-ink: #faf8f2;
+  --seal: #b5412f;
+  --hl: #e9b93a;
+  --good: #2f6b4a;
+}
+.tb *, .tb *::before, .tb *::after { box-sizing: border-box; }
+.tb { background: var(--ground); color: var(--ink); font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+.tb h1, .tb h2 { font-weight: 700; text-wrap: balance; margin: 0; line-height: 1.25; }
+.tb h2 { font-size: 1.25rem; }
+.tb p { margin: 0; }
+.tb button, .tb input, .tb select, .tb textarea { font: inherit; color: inherit; }
+.tb :focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+.tb .muted { color: var(--ink-2); }
+.tb .small { font-size: .875rem; }
+.tb .center { text-align: center; align-items: center; }
+.tb .me { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tb .me a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tb .lv .bar { width: 72px; height: 8px; border-radius: 4px; background: rgba(127,127,127,.35); overflow: hidden; display: block; }
+.tb .lv .bar i { display: block; height: 100%; background: var(--hl); }
+.tb .drop { display: inline-block; width: 10px; height: 10px; background: currentColor; border-radius: 0 50% 50% 50%; transform: rotate(45deg); margin: 0 5px 1px 2px; opacity: .9; }
+.tb .chip.quiet { font-size: .85rem; opacity: .9; }
+.tb .tabs { display: flex; gap: 2px; padding: 0 12px; background: var(--sheet); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tb .tabs a { padding: 12px 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+.tb .tabs a.on { color: var(--ink); border-bottom-color: var(--rule); font-weight: 700; }
+.tb .view { max-width: 860px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.tb .card { background: var(--sheet); border: 1px solid var(--line); border-radius: 2px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tb .card.center { align-items: center; padding: 36px 18px; }
+.tb .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tb .row.between { justify-content: space-between; }
+.tb .row.end { justify-content: flex-end; }
+.tb .row.center { justify-content: center; }
+.tb .row.wide { width: 100%; }
+.tb .btn { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 2px; padding: 9px 16px; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; }
+.tb .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 400; }
+.tb .btn.small { padding: 4px 12px; font-size: .9rem; }
+.tb .btn.big { padding: 13px 22px; font-size: 1.05rem; }
+.tb .btn:disabled { opacity: .55; cursor: default; }
+.tb .caret { border: 5px solid transparent; border-top-color: currentColor; margin: 6px 0 0 8px; }
+.tb .controls { display: flex; flex-direction: column; gap: 10px; }
+.tb .ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tb .lab { min-width: 4.2em; color: var(--ink-2); font-size: .9rem; }
+.tb .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; flex-wrap: wrap; }
+.tb .seg button { border: 0; background: transparent; padding: 7px 12px; cursor: pointer; border-right: 1px solid var(--line); }
+.tb .seg button:last-child { border-right: 0; }
+.tb .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.tb .seg.wrap { align-self: flex-start; }
+.tb input[type=text], .tb textarea, .tb select { background: var(--ground); border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; min-width: 0; flex: 1 1 200px; max-width: 100%; }
+.tb textarea { resize: vertical; flex: none; width: 100%; }
+.tb input[type=range] { flex: 1 1 160px; accent-color: var(--accent); }
+.tb input[type=file] { max-width: 100%; }
+.tb .stage { align-items: stretch; }
+.tb .stage.center { align-items: center; }
+.tb .padwrap { position: relative; display: flex; justify-content: center; width: 100%; }
+.tb .pad { position: relative; border-radius: 4px; box-shadow: 0 1px 0 var(--line), 0 6px 18px rgba(0,0,0,.08); overflow: hidden; }
+.tb .pad canvas { position: absolute; inset: 0; display: block; }
+.tb .pad .ink { touch-action: none; cursor: crosshair; }
+.tb .timer { font-variant-numeric: tabular-nums; color: var(--ink-2); min-width: 4.5em; text-align: right; }
+.tb .prompt { display: flex; align-items: baseline; gap: 12px; }
+.tb .prompt b { font-weight: 400; font-size: 3rem; line-height: 1; }
+.tb .prompt span { color: var(--ink-2); }
+.tb .stamp { --c: var(--seal); color: var(--c); border: 3px double currentColor; border-radius: 50%; width: 104px; height: 104px; display: grid; place-items: center; text-align: center; font-weight: 700; font-size: 1rem; line-height: 1.2; padding: 10px; transform: rotate(-12deg); background: rgba(255,255,255,.6); word-break: keep-all; flex: none; }
+.tb .stamp.square { border-radius: 2px; }
+.tb .stamp.flower { border-radius: 42% 58% 46% 54% / 56% 44% 56% 44%; }
+.tb .stamp.small { width: 76px; height: 76px; font-size: .78rem; padding: 6px; }
+.tb .padwrap > .stamp { position: absolute; right: 8px; top: 8px; pointer-events: none; animation: tb-thump .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes tb-thump { from { transform: rotate(-12deg) scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tb .padwrap > .stamp { animation: none; }
+}
+.tb .scorecard { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 14px; }
+.tb .scorecard .big b { font-weight: 700; font-size: 3.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tb .scorecard.pass .big b { color: var(--good); }
+.tb .scorecard.fail .big b { color: var(--seal); }
+.tb .scorecard .detail { flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px; }
+.tb .verdict { font-weight: 700; }
+.tb .gain { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.tb .gain small { color: var(--ink-2); }
+.tb .levelup { background: var(--hl); color: #1b2330; border-radius: 2px; padding: 4px 10px; align-self: flex-start; font-weight: 700; }
+.tb .fontlist { display: flex; flex-direction: column; gap: 8px; }
+.tb .fontrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: transparent; border: 1px solid var(--line); border-radius: 2px; padding: 8px 12px; cursor: pointer; text-align: left; }
+.tb .fontrow.on { border-color: var(--rule); box-shadow: inset 4px 0 0 var(--rule); }
+.tb .fontrow .meta { display: flex; flex-direction: column; }
+.tb .fontrow small { color: var(--ink-2); }
+.tb canvas.sample { max-width: 100%; flex: none; }
+.tb canvas.sample.block { align-self: flex-start; }
+.tb .jamogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+.tb .jamogrid button { background: var(--ground); border: 1px solid var(--line); border-radius: 2px; padding: 0; cursor: pointer; aspect-ratio: 1; }
+.tb .jamogrid canvas { width: 100%; height: 100%; display: block; }
+.tb .a4wrap { background: var(--ground); padding: 12px; border-radius: 2px; display: flex; justify-content: center; }
+.tb canvas.a4 { width: 100%; max-width: 420px; height: auto; box-shadow: 0 4px 14px rgba(0,0,0,.15); background: #fff; }
+.tb .photo { position: relative; max-width: 100%; touch-action: none; }
+.tb .photo canvas, .tb .photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tb .photo svg polygon { fill: rgba(88,179,160,.15); stroke: #58b3a0; stroke-width: 2; }
+.tb .handle { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--seal); color: #fff; display: grid; place-items: center; font-weight: 700; cursor: grab; touch-action: none; border: 2px solid #fff; }
+.tb .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.tb .grid.tight { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.tb .item { background: var(--ground); border: 1px solid var(--line); border-radius: 2px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 96px; justify-content: center; }
+.tb .item.on { border-color: var(--rule); box-shadow: inset 0 0 0 2px var(--rule); }
+.tb .item.locked { opacity: .5; cursor: default; }
+.tb .item small { color: var(--ink-2); }
+.tb .item canvas { max-width: 100%; }
+.tb .dot { width: 28px; height: 28px; border-radius: 50%; display: block; border: 2px solid var(--sheet); box-shadow: 0 0 0 1px var(--line); }
+.tb .swatch { width: 84px; height: 56px; border-radius: 4px; background-size: 14px 14px; border: 1px solid var(--line); }
+.tb .pop .swatch { width: 168px; height: 112px; background-size: 28px 28px; }
+.tb .pop { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.tb .rar { font-size: .85rem; padding: 2px 10px; border-radius: 99px; border: 1px solid currentColor; color: var(--ink-2); }
+.tb .rar.r { color: var(--accent); }
+.tb .rar.e { color: var(--seal); }
+.tb .xpbar { height: 12px; border-radius: 2px; background: var(--ground); overflow: hidden; border: 1px solid var(--line); }
+.tb .xpbar i { display: block; height: 100%; background: var(--hl); }
+.tb .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.tb .stat { background: var(--ground); border-radius: 2px; padding: 10px 12px; display: flex; flex-direction: column; border-left: 4px solid var(--line); }
+.tb .stat b { font-weight: 700; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.tb .stat span, .tb .stat small { color: var(--ink-2); font-size: .85rem; }
+.tb .stat.done { border-left-color: var(--good); }
+.tb .stat.done b { color: var(--good); }
+.tb .chart { position: relative; height: 120px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--line); }
+.tb .chart span { flex: 1 1 0; max-width: 28px; background: var(--line); border-radius: 3px 3px 0 0; }
+.tb .chart span.ok { background: var(--good); }
+.tb .chart .passline { position: absolute; left: 0; right: 0; bottom: 85%; border-top: 1px dashed var(--seal); }
+.tb .hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tb .hist li { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.tb .hist b { min-width: 3.4em; font-variant-numeric: tabular-nums; }
+.tb .hist b.ok { color: var(--good); }
+.tb .hist span { flex: 1; color: var(--ink-2); }
+.tb .hist time { color: var(--ink-2); font-size: .85rem; }
+.tb ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.tb .eyebrow { color: var(--accent); letter-spacing: .08em; font-size: .9rem; }
+.tb .lead { max-width: 30em; text-wrap: balance; }
+.tb ul.two { text-align: left; color: var(--ink-2); font-size: .92rem; border-top: 1px dashed var(--line); padding-top: 14px; }
+.tb ul.two b { color: var(--ink); }
+.tb .modal { position: fixed; inset: 0; background: rgba(10,16,15,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 30; }
+.tb .modal.on { display: flex; }
+.tb .modal .sheet { background: var(--sheet); border-radius: 2px; padding: 20px; width: min(480px, 100%); max-height: 90%; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.tb .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); background: var(--ink); color: var(--sheet); padding: 10px 16px; border-radius: 2px; opacity: 0; pointer-events: none; transition: .2s; z-index: 40; max-width: calc(100% - 32px); }
+.tb .toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .tb .toast { transition: none; }
+}
+@media (max-width: 480px) {
+  .tb .scorecard .big b { font-size: 2.6rem; }
+  .tb .view { padding: 12px; }
+  .tb .card { padding: 14px; }
+}
+.tb .stagebox { display: flex; flex-direction: column; gap: 12px; }
+.tb .jamogrid .jcell { background: var(--ground); border: 1px solid var(--line); border-radius: 2px; aspect-ratio: 1; }
+.tb .jamogrid button.empty { border: 2px dashed var(--seal); position: relative; }
+.tb .jamogrid button.empty::after { content: attr(data-k) ' 쓰기'; position: absolute; inset: 0; display: grid; place-items: center; font-size: .75rem; color: var(--seal); }
+.tb .modal .sheet { position: relative; }
+.tb .modal .x { position: absolute; right: 10px; top: 8px; width: 34px; height: 34px; border: 0; background: transparent; font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--ink-2); border-radius: 2px; }
+.tb .modal .sheet h2 { padding-right: 34px; }
+.tb .tools { justify-content: center; }
+.tb .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-2); font-size: .92rem; }
+.tb .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.tb .figure { max-width: 420px; color: var(--ink); }
+.tb .figure svg { width: 100%; height: auto; display: block; }
+.tb ol.steps { gap: 10px; }
+.tb .aiout { display: flex; flex-direction: column; gap: 8px; }
+.tb .aiout h3 { margin: 6px 0 0; font-weight: 700; font-size: 1rem; }
+.tb [hidden] { display: none !important; }
+
+/* 배움터 안에서의 자리: 머리는 배움터 것이 있으므로, 방 안에는 탭과 내 기록 줄만 둔다 */
+.tb .topbar-old { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-top: 8px; }
+.tb .topbar-old .tabs { background: none; border-bottom: 0; padding: 0; flex: 1 1 auto; }
+.tb .topbar-old .me { padding: 6px 0; }
+.tb .view { max-width: 900px; padding: 20px 0 56px; }
+.tb .card, .tb .modal .sheet { border-radius: 2px; }
+
+/* 눈길 읽기와 같은 결: 모서리 2px, 고른 것은 먹색, 단추 높이 44px 이상 */
+.tb .btn { border-radius: 2px; font-weight: 600; padding: 10px 18px; min-height: 44px; }
+.tb .btn.ghost { background: var(--sheet); }
+.tb .btn.small { min-height: 36px; padding: 6px 12px; }
+.tb .seg { border-radius: 2px; }
+.tb .seg button { background: var(--sheet); padding: 9px 14px; min-height: 40px; }
+.tb .seg button.on { background: var(--ink); color: var(--sheet); font-weight: 600; }
+.tb input[type=text], .tb select, .tb textarea { border-radius: 2px; border: 1px solid var(--line); background: #fff; padding: 9px 12px; }
+.tb :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tb .tabs a.on { border-bottom-color: var(--accent); }
+.tb h2 { font-size: 19px; }
+
+/* ───────── 패드 한 화면 (갤럭시 탭 + S펜 기준) ─────────
+   방이 화면을 통째로 덮고, 바탕은 움직이지 않는다. 연습 화면은 스크롤 없이 한 화면에 들어온다. */
+html.tb-open, html.tb-open body { overflow: hidden; overscroll-behavior: none; }
+.tb { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; height: 100dvh; background: #faf8f2; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.tb input, .tb textarea { -webkit-user-select: text; user-select: text; }
+.tb .topbar { flex: 0 0 auto; display: flex; align-items: stretch; gap: 0 14px; flex-wrap: wrap; margin: 0; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--sheet); min-height: 52px; }
+.tb .topbar a { text-decoration: none; color: var(--ink-2); display: inline-flex; align-items: center; min-height: 52px; padding: 0 12px; white-space: nowrap; }
+.tb .topbar .home { color: var(--ink); font-weight: 600; padding-left: 4px; }
+.tb .topbar .steps { display: flex; align-items: center; }
+.tb .topbar .steps a { min-height: 36px; border: 1px solid var(--line); margin-left: -1px; font-size: 15px; }
+.tb .topbar .steps a.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tb .topbar .tabs { flex: 1 1 auto; display: flex; gap: 0; padding: 0; overflow-x: auto; border: 0; background: none; }
+.tb .topbar .tabs a { border-bottom: 3px solid transparent; padding: 0 14px; }
+.tb .topbar .tabs a.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
+.tb .topbar .me { padding: 0; flex-wrap: nowrap; }
+.tb .topbar .me a { padding: 0 6px; }
+.tb .view { flex: 1 1 auto; min-height: 0; max-width: none; width: 100%; margin: 0; padding: 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 16px; }
+.tb .view > .card { width: 100%; max-width: 1100px; margin: 0 auto; }
+
+/* 연습: 고르는 줄 · 쓰는 자리 · 도구 줄 */
+.tb .view.v-practice { padding: 0; overflow: hidden; gap: 0; }
+.tb .practice { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tb .practice .controls { flex: 0 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.tb .practice .controls .btn, .tb .practice .controls .seg button, .tb .practice .controls select { min-height: 44px; }
+.tb .pickset { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; }
+.tb .pickset select { font-size: 16px; color: var(--ink); }
+.tb .practice .controls input[type=text] { flex: 1 1 240px; min-height: 44px; }
+.tb .practice .padwrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px; overflow: hidden; position: relative; touch-action: none; }
+.tb .pad, .tb .pad canvas { touch-action: none; }
+.tb .pfoot { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--sheet); }
+.tb .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.tb .tools .btn, .tb .tools .seg button { min-height: 48px; padding: 0 16px; font-size: 16px; }
+.tb .tools .check { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; font-size: 15px; }
+.tb .tools .check input { width: 24px; height: 24px; }
+.tb .tools .timer { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.tb .btn.go { min-width: 128px; justify-content: center; font-size: 17px; }
+.tb .practice .result:empty { display: none; }
+.tb .practice.scored .pfoot { display: none; }
+.tb .practice .result { flex: 0 0 auto; border-top: 1px solid var(--line); background: var(--sheet); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); max-height: 45%; overflow-y: auto; }
+.tb .practice .scorecard { margin: 0; border: 0; padding: 0; }
+.tb .practice .scorecard .btn { min-height: 48px; }
+@media (max-width: 900px) {
+  .tb .topbar .tabs { order: 5; flex: 1 0 100%; border-top: 1px solid var(--line); }
+  .tb .topbar .tabs a { min-height: 44px; flex: 1 0 auto; justify-content: center; }
+  .tb .topbar .me { margin-left: auto; }
+}
