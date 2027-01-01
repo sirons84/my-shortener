@@ -1,0 +1,152 @@
+/* 파일 경로: app/baeumteo/gaze/gaze.css — 눈길 읽기
+   이 방만 CSS 모듈이 아니라 .gz 아래의 전역 규칙을 쓴다. engine.js 가 화면을 직접
+   만들고 바꾸므로 클래스 이름이 그대로 남아 있어야 하기 때문이다.
+   색은 layout.module.css 의 토큰(--ink --paper --rule --pine --muted)을 이름으로만 쓴다. */
+
+.gz {
+  --ink-2: var(--muted);
+  --line: var(--rule);
+  --card: var(--paper);
+  --accent: var(--pine);
+  --accent-ink: var(--paper);
+  --heat: 235, 140, 20;
+  --ok: #2f6b4a;
+  --bad: var(--alarm);
+  --fs: 24px;
+}
+.gz *, .gz *::before, .gz *::after { box-sizing: border-box; }
+.gz .screen { display: none; min-height: 100%; padding: 24px 16px 48px; }
+.gz .screen.active { display: block; }
+.gz .screen.dark { background: #14181f; color: #e8ecf1; padding: 0; position: fixed; inset: 0; overflow: hidden; }
+.gz .screen.paper { background: var(--paper); padding: 0; }
+.gz .panel { max-width: 720px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 2px; padding: 28px; }
+.gz .panel.narrow { max-width: 520px; }
+.gz .panel.wide { max-width: 980px; }
+.gz .dark .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); color: var(--ink); }
+.gz h1 { font-size: 26px; margin: 0 0 8px; }
+.gz h2 { font-size: 19px; margin: 28px 0 8px; }
+.gz .panel.narrow h2:first-child { margin-top: 0; }
+.gz .lead { color: var(--ink-2); line-height: 1.6; margin: 0 0 20px; }
+.gz .hint { color: var(--ink-2); font-size: 14px; line-height: 1.6; margin: 6px 0 12px; }
+.gz .hint a { color: var(--accent); margin-left: 6px; }
+.gz em { font-style: normal; color: var(--ink-2); font-weight: 400; font-size: 13px; }
+.gz .field { display: block; margin-bottom: 14px; }
+.gz .field > span { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.gz input[type=text], .gz textarea { width: 100%; font: inherit; font-size: 16px; color: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 2px; background: #fff; }
+.gz textarea { line-height: 1.6; resize: vertical; }
+.gz input:focus, .gz textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.gz .row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-end; }
+.gz .check { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 20px; }
+.gz .check input { width: 20px; height: 20px; }
+.gz .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.gz .seg button { font: inherit; font-size: 15px; border: 0; background: #fff; padding: 9px 16px; color: var(--ink); }
+.gz .seg button + button { border-left: 1px solid var(--line); }
+.gz .seg button.on { background: var(--ink); color: #fff; }
+.gz .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.gz .actions.tight { margin-top: 0; }
+.gz button { cursor: pointer; }
+.gz button.primary, .gz button.ghost { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 20px; border-radius: 2px; min-height: 48px; }
+.gz button.primary { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); }
+.gz button.primary:disabled { opacity: .45; cursor: default; }
+.gz button.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.gz .actions.tight button { font-size: 14px; padding: 8px 14px; min-height: 40px; }
+.gz .camwrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #0d1014; border-radius: 2px; overflow: hidden; }
+.gz .camwrap video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.gz .oval { position: absolute; left: 50%; top: 50%; width: 42%; height: 72%; transform: translate(-50%, -50%); border: 3px dashed rgba(255,255,255,.75); border-radius: 50%; }
+.gz .status { font-weight: 600; margin: 14px 0 6px; }
+.gz .status.ok { color: var(--ok); }
+.gz .status.bad { color: var(--bad); }
+.gz .tips { margin: 8px 0 0; padding-left: 20px; color: var(--ink-2); line-height: 1.7; font-size: 15px; }
+.gz .calib-msg { position: absolute; left: 0; right: 0; top: 12%; text-align: center; font-size: 20px; padding: 0 24px; line-height: 1.5; margin: 0; pointer-events: none; }
+.gz .calib-dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #ffd24a; display: none; transition: left .35s ease, top .35s ease; }
+.gz .calib-dot i { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #14181f; }
+.gz .calib-dot.shrink { animation: gz-shrink 1.5s linear forwards; }
+@keyframes gz-shrink {from { transform: scale(1); } to { transform: scale(.45); }}
+.gz .score { font-size: 20px; font-weight: 700; margin: 4px 0; }
+.gz .article { max-width: 780px; margin: 0 auto; padding: 56px 28px 24px; font-size: var(--fs); line-height: 2.1; }
+.gz .article h1 { font-size: 1.35em; line-height: 1.4; margin: 0 0 1.2em; }
+.gz .article p { margin: 0 0 1.4em; }
+.gz .article .w { border-radius: 4px; }
+.gz .read-end { max-width: 780px; margin: 0 auto; padding: 8px 28px 96px; }
+.gz .led { position: fixed; right: 14px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #b9c0c9; z-index: 5; }
+.gz .led.on { background: var(--ok); }
+.gz .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: #1d2530; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 15px; z-index: 6; }
+.gz .gaze-dot { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: rgba(47,74,62,.28); border: 2px solid rgba(47,74,62,.8); pointer-events: none; z-index: 4; }
+.gz #gz-gaze-dot { position: fixed; }
+.gz .result-head { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-start; }
+.gz .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+.gz .stat { border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; }
+.gz .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.gz .stat span { font-size: 13px; color: var(--ink-2); }
+.gz .chart { width: 100%; height: 260px; display: block; border: 1px solid var(--line); border-radius: 2px; }
+.gz .paras { display: grid; gap: 8px; }
+.gz .para-row { display: grid; grid-template-columns: 34px 1fr 64px 76px; gap: 10px; align-items: center; font-size: 14px; }
+.gz .para-row .n { color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.gz .para-row .barbox { position: relative; height: 30px; background: #eef1f5; border-radius: 2px; overflow: hidden; }
+.gz .para-row .bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgb(var(--heat)); border-radius: 2px 0 0 6px; }
+.gz .para-row .mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; }
+.gz .para-row .txt { position: absolute; left: 8px; right: 8px; top: 0; line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.gz .para-row .sec { font-variant-numeric: tabular-nums; text-align: right; }
+.gz .tag { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; text-align: center; white-space: nowrap; }
+.gz .tag.read { background: #dff3e7; color: #116b3d; }
+.gz .tag.skim { background: #fdeccf; color: #8a5200; }
+.gz .tag.none { background: #eceff3; color: #55606e; }
+.gz .heatwrap { position: relative; border: 1px solid var(--line); border-radius: 2px; background: var(--paper); }
+.gz .heatwrap .article { padding: 28px; font-size: 20px; }
+.gz .legend { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+.gz .loading { position: fixed; inset: 0; background: rgba(243,245,248,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 20; }
+.gz .loading[hidden] { display: none; }
+.gz .spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: gz-spin 1s linear infinite; }
+@keyframes gz-spin {to { transform: rotate(360deg); }}
+@media (max-width: 560px) {
+  .gz .panel { padding: 20px; }
+  .gz .para-row { grid-template-columns: 26px 1fr 52px 68px; }
+}
+.gz .screen.paper.active { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.gz .quiz-edit { display: grid; gap: 10px; }
+.gz .qcard { border: 1px solid var(--line); border-radius: 2px; padding: 12px; display: grid; gap: 8px; background: #fafbfc; }
+.gz .qcard .qhead { display: flex; gap: 8px; align-items: center; }
+.gz .qcard .qhead b { flex: none; width: 22px; text-align: center; color: var(--ink-2); }
+.gz .qcard .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.gz .qcard .choice { display: flex; gap: 6px; align-items: center; }
+.gz .qcard .choice input[type=radio] { width: 20px; height: 20px; flex: none; }
+.gz .qcard .qfoot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.gz .qcard .qfoot input { width: 64px; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 2px; }
+.gz .qcard input[type=text] { padding: 8px 10px; font-size: 15px; }
+.gz .quiz { max-width: 780px; margin: 0 auto; padding: 48px 28px 96px; }
+.gz .quiz h1 { font-size: 26px; }
+.gz .quiz .q { margin: 28px 0; }
+.gz .quiz .q > p { font-size: 22px; font-weight: 600; line-height: 1.6; margin: 0 0 12px; }
+.gz .quiz .opt { display: block; width: 100%; text-align: left; font: inherit; font-size: 20px; line-height: 1.5; padding: 14px 18px; margin-bottom: 8px; border: 2px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); }
+.gz .quiz .opt.on { border-color: var(--accent); background: #eaf2fe; }
+.gz .quiz textarea { font-size: 20px; }
+.gz .rquiz { display: grid; gap: 8px; }
+.gz .rq { border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; display: grid; grid-template-columns: 34px 1fr; gap: 4px 10px; }
+.gz .rq .mark { grid-row: span 3; font-size: 22px; font-weight: 800; text-align: center; line-height: 1.3; }
+.gz .rq .mark.ok { color: var(--ok); }
+.gz .rq .mark.no { color: var(--bad); }
+.gz .rq .mark.na { color: var(--ink-2); }
+.gz .rq .qt { font-weight: 600; }
+.gz .rq .ans, .gz .rq .ev { font-size: 14px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gz .rq .ans b { color: var(--ink); font-weight: 600; }
+.gz .trail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+@media (max-width: 560px) {
+  .gz .qcard .choices { grid-template-columns: 1fr; }
+}
+
+/* ── 배움터 안에 놓이며 달라지는 것 ───────────────────────── */
+.gz .screen { min-height: 0; padding: 30px 0 60px; }
+.gz .panel { margin: 0; }
+.gz .panel.wide { max-width: none; }
+/* 보정·읽기·문제 화면은 배움터 머리와 바닥을 덮고 화면 전체를 쓴다.
+   보정한 좌표가 화면 전체 기준이라, 머리가 끼어 글이 밀리면 시선이 어긋난다. */
+.gz .screen.dark, .gz .screen.paper.active { z-index: 3000; padding: 0; }
+.gz .screen.paper.active { background: var(--paper); }
+.gz .loading { z-index: 3100; background: rgba(250, 248, 242, 0.92); }
+.gz .seg button.on, .gz .seg button.on:hover { background: var(--ink); color: var(--paper); }
+.gz button.primary, .gz button.primary:hover:not(:disabled) { background: var(--pine); color: var(--paper); border-color: var(--pine); }
+.gz button.ghost { background: var(--paper); }
+.gz .quiz .opt, .gz .quiz .opt:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
+.gz .quiz .opt.on, .gz .quiz .opt.on:hover:not(:disabled) { background: #e3ebe5; border-color: var(--pine); }
+.gz select { max-width: 100%; }
+.gz .field > span { margin-top: 2px; }
