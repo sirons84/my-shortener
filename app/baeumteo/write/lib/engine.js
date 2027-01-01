@@ -69,36 +69,73 @@
     const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
     return strokes.map(s => s.map(p => [cx + (p[0] - bx) * sx, cy + (p[1] - by) * sy]));
   }
-  function place(J, key, box, kind) {
+  // v: 자리별 모양. 'f' 받침, 't' 가로 모음 위 첫소리. 그 모양을 쓴 적이 없으면 기본 모양을 쓴다
+  function place(J, key, box, kind, v) {
     const [x0, y0, x1, y1] = box, w = x1 - x0;
     if (PAIR[key]) {
       const m = (x0 + x1) / 2, g = w * 0.03;
-      return place(J, PAIR[key][0], [x0, y0, m - g, y1], 'c').concat(place(J, PAIR[key][1], [m + g, y0, x1, y1], 'c'));
+      return place(J, PAIR[key][0], [x0, y0, m - g, y1], 'c', v).concat(place(J, PAIR[key][1], [m + g, y0, x1, y1], 'c', v));
     }
     if (VPAIR[key]) return place(J, VPAIR[key][0], [x0, y0, x0 + w * 0.6, y1], 'v').concat(place(J, 'ㅣ', [x0 + w * 0.74, y0, x1, y1], 'v'));
-    return J[key] ? fit(J[key], box, kind) : [];
+    const g = (v && J[key + ':' + v]) || J[key];
+    return g ? fit(g, box, kind) : [];
   }
-  function syllable(J, ch) {
-    const code = ch.charCodeAt(0) - 0xac00;
-    const cho = CHO[Math.floor(code / 588)], jung = JUNG[Math.floor((code % 588) / 28)], jong = JONG[code % 28];
+  // 음절 틀: 첫소리·가운뎃소리·받침이 놓이는 자리. 조합할 때와, 쓴 글자에서 자모를 가를 때 함께 쓴다
+  function parts(cho, jung, jong) {
     const f = !!jong;
-    let out;
     if (MIX[jung]) {
       const [hp, vp] = MIX[jung];
-      out = f
-        ? place(J, cho, [0.1, 0.06, 0.56, 0.36], 'c').concat(place(J, hp, [0.06, 0.39, 0.62, 0.6], 'h'), place(J, vp, [0.66, 0.06, 0.92, 0.6], 'v'), place(J, jong, [0.2, 0.67, 0.86, 0.94], 'c'))
-        : place(J, cho, [0.1, 0.1, 0.58, 0.52], 'c').concat(place(J, hp, [0.06, 0.57, 0.64, 0.88], 'h'), place(J, vp, [0.68, 0.08, 0.92, 0.92], 'v'));
-    } else if (HV.includes(jung)) {
-      out = f
-        ? place(J, cho, [0.24, 0.06, 0.76, 0.36], 'c').concat(place(J, jung, [0.08, 0.4, 0.92, 0.62], 'h'), place(J, jong, [0.2, 0.67, 0.8, 0.94], 'c'))
-        : place(J, cho, [0.22, 0.08, 0.78, 0.5], 'c').concat(place(J, jung, [0.08, 0.56, 0.92, 0.9], 'h'));
-    } else {
-      out = f
-        ? place(J, cho, [0.1, 0.1, 0.56, 0.5], 'c').concat(place(J, jung, [0.6, 0.06, 0.92, 0.58], 'v'), place(J, jong, [0.18, 0.62, 0.88, 0.93], 'c'))
-        : place(J, cho, [0.1, 0.18, 0.56, 0.8], 'c').concat(place(J, jung, [0.6, 0.08, 0.92, 0.92], 'v'));
+      return f
+        ? [[cho, [0.1, 0.06, 0.56, 0.36], 'c', 't'], [hp, [0.06, 0.39, 0.62, 0.6], 'h'], [vp, [0.66, 0.06, 0.92, 0.6], 'v'], [jong, [0.2, 0.67, 0.86, 0.94], 'c', 'f']]
+        : [[cho, [0.1, 0.1, 0.58, 0.52], 'c', 't'], [hp, [0.06, 0.57, 0.64, 0.88], 'h'], [vp, [0.68, 0.08, 0.92, 0.92], 'v']];
     }
+    if (HV.includes(jung)) return f
+      ? [[cho, [0.24, 0.06, 0.76, 0.36], 'c', 't'], [jung, [0.08, 0.4, 0.92, 0.62], 'h'], [jong, [0.2, 0.67, 0.8, 0.94], 'c', 'f']]
+      : [[cho, [0.22, 0.08, 0.78, 0.5], 'c', 't'], [jung, [0.08, 0.56, 0.92, 0.9], 'h']];
+    return f
+      ? [[cho, [0.1, 0.1, 0.56, 0.5], 'c'], [jung, [0.6, 0.06, 0.92, 0.58], 'v'], [jong, [0.18, 0.62, 0.88, 0.93], 'c', 'f']]
+      : [[cho, [0.1, 0.18, 0.56, 0.8], 'c'], [jung, [0.6, 0.08, 0.92, 0.92], 'v']];
+  }
+  const split3 = ch => { const code = ch.charCodeAt(0) - 0xac00; return [CHO[Math.floor(code / 588)], JUNG[Math.floor((code % 588) / 28)], JONG[code % 28]]; };
+  function syllable(J, ch) {
+    let out = [];
+    for (const [key, box, kind, v] of parts(...split3(ch))) out = out.concat(place(J, key, box, kind, v));
     return out;
   }
+  // 쓴 글자 한 자를 첫소리·가운뎃소리·받침으로 가른다. 획은 쓴 순서(첫소리 → 가운뎃소리 → 받침)를 지킨다고 보고,
+  // 각 획의 가운데가 틀의 어느 자리에 가까운지로 끊는 곳을 정한다. 순서가 맞지 않으면 자리만 보고 가른다.
+  // 돌려주는 값: { 'ㄱ': 획들, 'ㅏ': 획들, 'ㄱ:f': 획들 } — 가르지 못하면 null
+  T.splitSyllable = function (ch, strokes) {
+    const P = parts(...split3(ch)); if (P.some(p => PAIR[p[0]] || VPAIR[p[0]])) return null;
+    const S = strokes.filter(s => s.length > 1); if (S.length < P.length) return null;
+    // 쓴 글자의 테두리를 틀 전체의 테두리에 맞춘 뒤 견준다
+    const ub = bbox(S), tb = { x: Math.min(...P.map(p => p[1][0])), y: Math.min(...P.map(p => p[1][1])), x1: Math.max(...P.map(p => p[1][2])), y1: Math.max(...P.map(p => p[1][3])) };
+    const fx = x => tb.x + ((x - ub.x) / Math.max(ub.w, 0.05)) * (tb.x1 - tb.x), fy = y => tb.y + ((y - ub.y) / Math.max(ub.h, 0.05)) * (tb.y1 - tb.y);
+    const M = S.map(s => resample(s, 0.03).map(p => [fx(p[0]), fy(p[1])]));
+    // 획의 점들이 그 자리 틀 밖으로 얼마나 나가는가(틀 안이면 0)에, 획 가운데와 틀 가운데의 거리를 조금 보탠다
+    const costs = M.map(pts => P.map(([, b]) => {
+      let out = 0, mx = 0, my = 0;
+      for (const p of pts) { const dx = Math.max(b[0] - p[0], 0, p[0] - b[2]), dy = Math.max(b[1] - p[1], 0, p[1] - b[3]); out += dx * dx + dy * dy; mx += p[0]; my += p[1]; }
+      mx /= pts.length; my /= pts.length;
+      const cx = (mx - (b[0] + b[2]) / 2) / (b[2] - b[0]), cy = (my - (b[1] + b[3]) / 2) / (b[3] - b[1]);
+      return (out / pts.length) * 100 + (cx * cx + cy * cy) * 0.15;
+    }));
+    const cost = (i, k) => costs[i][k];
+    const n = S.length, m = P.length; let best = null, bc = 1e9;
+    const cuts = (k, from, acc, c) => {
+      if (k === m - 1) { let cc = c; for (let i = from; i < n; i++) cc += cost(i, k); if (cc < bc) { bc = cc; best = acc.concat([n]); } return; }
+      let cc = c; for (let end = from + 1; end <= n - (m - 1 - k); end++) { cc += cost(end - 1, k); cuts(k + 1, end, acc.concat([end]), cc); }
+    };
+    cuts(0, 0, [], 0);
+    let own = []; { let a = 0; best.forEach((e, k) => { for (let i = a; i < e; i++) own[i] = k; a = e; }); }
+    // 순서를 지키지 않고 자리만 본 나눔이 훨씬 잘 맞으면 그쪽을 쓴다 (모음을 먼저 쓰는 아이도 있다)
+    const free = S.map((_, i) => { let bk = 0; for (let k = 1; k < m; k++) if (cost(i, k) < cost(i, bk)) bk = k; return bk; });
+    const fc = free.reduce((a, k, i) => a + cost(i, k), 0);
+    if (fc < bc * 0.6 && P.every((_, k) => free.includes(k))) own = free;
+    const out = {};
+    P.forEach(([key, , , v], k) => { out[v ? key + ':' + v : key] = S.filter((_, i) => own[i] === k); });
+    return out;
+  };
   function baseStrokes(J, ch) {
     const c = ch.charCodeAt(0);
     if (c >= 0xac00 && c <= 0xd7a3) return syllable(J, ch);
@@ -113,8 +150,11 @@
   T.advance = ch => (ch === ' ' ? 0.45 : PUNCT[ch] ? 0.5 : 1);
 
   // 저장 형식: 자모마다 "x,y x,y;x,y ..." (0..1000 정수) — 중첩 배열을 피한다
-  T.packJamo = jamo => { const o = {}; T.BASE_JAMO.forEach((k, i) => { if (jamo[k]) o['j' + i] = jamo[k].map(s => s.map(p => Math.round(p[0] * 1000) + ',' + Math.round(p[1] * 1000)).join(' ')).join(';'); }); return o; };
-  T.unpackJamo = o => { const j = {}; T.BASE_JAMO.forEach((k, i) => { const v = o && o['j' + i]; if (typeof v === 'string' && v) j[k] = v.split(';').map(s => s.split(' ').map(p => { const [x, y] = p.split(','); return [x / 1000, y / 1000]; })); }); return j; };
+  const SLOTS = [['j', ''], ['f', ':f'], ['t', ':t']];
+  const packOne = g => g.map(st => st.map(p => Math.round(p[0] * 1000) + ',' + Math.round(p[1] * 1000)).join(' ')).join(';');
+  const unpackOne = v => v.split(';').map(st => st.split(' ').map(p => { const [x, y] = p.split(','); return [x / 1000, y / 1000]; }));
+  T.packJamo = jamo => { const o = {}; T.BASE_JAMO.forEach((k, i) => { for (const [pre, suf] of SLOTS) if (jamo[k + suf]) o[pre + i] = packOne(jamo[k + suf]); }); return o; };
+  T.unpackJamo = o => { const j = {}; T.BASE_JAMO.forEach((k, i) => { for (const [pre, suf] of SLOTS) { const v = o && o[pre + i]; if (typeof v === 'string' && v) j[k + suf] = unpackOne(v); } }); return j; };
 
   // ---------- 오픈 글씨체의 뼈대(중심선) ----------
   const G = 56;
@@ -162,8 +202,11 @@
     const c = scratchCtx(); c.clearRect(0, 0, G, G); T.drawWeb(c, ch, fam, 0, 0, G, '#000');
     const d = c.getImageData(0, 0, G, G).data, m = new Uint8Array(G * G);
     for (let i = 0; i < G * G; i++) m[i] = d[i * 4 + 3] > 110 ? 1 : 0;
-    v = maskPts(thin(m, G, G), G, G); webCache.set(k, v); return v;
+    const sk = thin(m, G, G);
+    v = maskPts(sk, G, G); webCache.set(k, v); webCache.set('s|' + k, traceSkeleton(sk, G, G)); return v;
   };
+  // 본보기 글씨체의 뼈대를 획으로 이은 것 (융합에서 본보기 쪽 끝 모양으로 쓴다)
+  T.webStrokes = function (ch, fam) { T.webPts(ch, fam); return webCache.get('s|' + fam + '|' + ch) || []; };
   const fontDone = new Set();
   T.prepare = async function (spec, text) {
     if (!spec || spec.kind === 'mine') return;
@@ -176,16 +219,27 @@
     chars.forEach(c => fontDone.add(fam + c));
   };
 
-  // ---------- 융합: 내 획을 오픈 글씨체 뼈대 쪽으로 끌어당긴다 ----------
-  function blend(strokes, ref, t) {
+  // ---------- 융합: 내 글씨와 오픈 글씨체 사이를 잇는다 ----------
+  // t 가 0 이면 내 글씨 그대로, 1 이면 본보기 글씨체 그대로다.
+  //   절반까지는 내 획을 바탕으로 본보기 쪽으로 옮기고 당긴다 (획의 생김새는 내 것).
+  //   절반부터는 본보기 획을 바탕으로 내 글씨 쪽으로 당긴다 (획의 짜임은 본보기 것, 100 이면 본보기와 같다).
+  function blend(strokes, ref, t, refStrokes) {
     if (!ref.length || !strokes.length || t <= 0) return strokes;
-    const near = p => { let bd = 1e9, q = null; for (const r of ref) { const d = (r[0] - p[0]) ** 2 + (r[1] - p[1]) ** 2; if (d < bd) { bd = d; q = r; } } return [q, bd]; };
-    // 1) 글자 전체의 크기와 위치를 본보기 쪽으로 맞춘다
-    const ub = bbox(strokes), rb = bbox([ref]), L = (u, r) => u + (r - u) * t;
-    const nx0 = L(ub.x, rb.x), nx1 = L(ub.x + ub.w, rb.x + rb.w), ny0 = L(ub.y, rb.y), ny1 = L(ub.y + ub.h, rb.y + rb.h);
-    const sx = (nx1 - nx0) / Math.max(ub.w, 0.03), sy = (ny1 - ny0) / Math.max(ub.h, 0.03);
-    let S = strokes.map(s => resample(s.map(p => [nx0 + (p[0] - ub.x) * sx, ny0 + (p[1] - ub.y) * sy]), 0.025));
-    // 2) 획마다 통째로 옮기고 늘여서(모양은 그대로) 본보기 획 자리에 앉힌다 — 균형과 간격이 바로잡힌다
+    const nearOf = pts => p => { let bd = 1e9, q = null; for (const r of pts) { const d = (r[0] - p[0]) ** 2 + (r[1] - p[1]) ** 2; if (d < bd) { bd = d; q = r; } } return [q, bd]; };
+    const near = nearOf(ref);
+    const smooth = (s, n) => { for (let k = 0; k < n && s.length > 2; k++) s = s.map((p, i) => (i === 0 || i === s.length - 1 ? p : [(s[i - 1][0] + 2 * p[0] + s[i + 1][0]) / 4, (s[i - 1][1] + 2 * p[1] + s[i + 1][1]) / 4])); return s; };
+    // 글자 전체의 크기와 위치를 본보기 쪽으로 맞춘다 (a 만큼)
+    const ub = bbox(strokes), rb = bbox([ref]);
+    const aligned = a => { const L = (u, r) => u + (r - u) * a, nx0 = L(ub.x, rb.x), nx1 = L(ub.x + ub.w, rb.x + rb.w), ny0 = L(ub.y, rb.y), ny1 = L(ub.y + ub.h, rb.y + rb.h), sx = (nx1 - nx0) / Math.max(ub.w, 0.03), sy = (ny1 - ny0) / Math.max(ub.h, 0.03); return strokes.map(s => resample(s.map(p => [nx0 + (p[0] - ub.x) * sx, ny0 + (p[1] - ub.y) * sy]), 0.025)); };
+    if (t > 0.5 && refStrokes && refStrokes.length) {
+      // 본보기 획을 내 글씨(본보기 자리에 맞춘 것) 쪽으로 (1 - t) 만큼 당긴다. 내 글씨에 짝이 없는 먼 부분은 덜 움직인다
+      const mine = []; for (const s of aligned(1)) for (const p of s) mine.push(p);
+      const nm = nearOf(mine), w = 1 - t;
+      return refStrokes.map(s => rdp(smooth(resample(s, 0.025).map(p => { const [q, d] = nm(p), k = w * (d < 0.01 ? 1 : Math.max(0, 1 - (Math.sqrt(d) - 0.1) / 0.15)); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; }), w > 0.02 ? 2 : 0), 0.004));
+    }
+    const u = t;
+    let S = aligned(u);
+    // 획마다 통째로 옮기고 늘여서(모양은 그대로) 본보기 획 자리에 앉힌다
     for (let round = 0; round < 2; round++) S = S.map(s => {
       const pr = []; for (const p of s) { const [q, d] = near(p); if (d < 0.04) pr.push([p, q]); }
       if (pr.length < 2) return s;
@@ -195,14 +249,10 @@
         const a = v / pr.length > 0.0004 ? Math.max(0.75, Math.min(1.35, c / v)) : 1; return [a, mq - a * mp];
       };
       const [ax, bx] = fitAxis(0), [ay, by] = fitAxis(1);
-      return s.map(p => [p[0] + t * (ax * p[0] + bx - p[0]), p[1] + t * (ay * p[1] + by - p[1])]);
+      return s.map(p => [p[0] + u * (ax * p[0] + bx - p[0]), p[1] + u * (ay * p[1] + by - p[1])]);
     });
-    // 3) 남은 차이는 가까운 뼈대 쪽으로 살짝 당기고 떨림을 다듬는다
-    return S.map(s => {
-      for (const p of s) { const [q, d] = near(p); if (d < 0.012) { p[0] += (q[0] - p[0]) * t * 0.5; p[1] += (q[1] - p[1]) * t * 0.5; } }
-      for (let k = 0; k < 3 && s.length > 2; k++) s = s.map((p, i) => (i === 0 || i === s.length - 1 ? p : [(s[i - 1][0] + 2 * p[0] + s[i + 1][0]) / 4, (s[i - 1][1] + 2 * p[1] + s[i + 1][1]) / 4]));
-      return rdp(s, 0.004);
-    });
+    // 남은 차이는 가까운 뼈대 쪽으로 t 만큼 당기고 떨림을 다듬는다
+    return S.map(s => rdp(smooth(s.map(p => { const [q, d] = near(p); return d < 0.02 ? [p[0] + (q[0] - p[0]) * t * 0.6, p[1] + (q[1] - p[1]) * t * 0.6] : p; }), 3), 0.004));
   }
   T.blend = blend;
 
@@ -217,7 +267,7 @@
     const k = T.specKey(spec) + ch; if (strokeCache.has(k)) return strokeCache.get(k);
     let s = baseStrokes(F, ch);
     if (s && !s.length) s = null;
-    if (s && spec.kind === 'blend' && T.isHangul(ch)) s = blend(s, T.webPts(ch, spec.family), spec.t / 100);
+    if (s && spec.kind === 'blend' && T.isHangul(ch)) s = blend(s, T.webPts(ch, spec.family), spec.t / 100, T.webStrokes(ch, spec.family));
     strokeCache.set(k, s); return s;
   };
   const fallbackFam = spec => spec.family || 'Gowun Dodum';
