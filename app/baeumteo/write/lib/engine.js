@@ -197,6 +197,34 @@
     return fwd <= back ? 'ok' : 'rev';
   };
 
+  /** 한 칸에 쓴 획들(쓴 순서대로, 칸 기준 0..1)의 획순을 살핀다.
+   *  확실할 때만 말한다: 획 수가 본보기와 같고, 획마다 짝이 하나로 뚜렷할 때.
+   *  돌려주는 값: null 알 수 없음 · { ok: true } · { ok: false, kind: 'order' | 'dir', at: 몇 번째로 쓴 획 } */
+  T.checkOrder = function (ch, strokes) {
+    const ref = T.orderStrokes(ch); if (!ref || !ref.length) return null;
+    const us = strokes.filter(s => s.length > 1 && plen(s) > 0.03); if (us.length !== ref.length) return null;
+    // 쓴 글자의 테두리를 본보기 테두리에 맞춘다 (크기와 자리가 달라도 견줄 수 있게)
+    const ub = bbox(us), rb = bbox(ref);
+    const ax = ub.w > 0.08 && rb.w > 0.08 ? rb.w / ub.w : 1, ay = ub.h > 0.08 && rb.h > 0.08 ? rb.h / ub.h : 1;
+    const cx = ub.x + ub.w / 2, cy = ub.y + ub.h / 2, rx = rb.x + rb.w / 2, ry = rb.y + rb.h / 2;
+    const U = us.map(s => resample(s.map(p => [rx + (p[0] - cx) * ax, ry + (p[1] - cy) * ay]), 0.02)), E = ref.map(s => resample(s, 0.02));
+    const gap = (A, B) => { let m = 0; for (const p of A) { let b = 9; for (const q of B) { const d = dist(p, q); if (d < b) b = d; } m += b; } return m / A.length; };
+    const n = ref.length, perm = [], used = new Set();
+    for (let i = 0; i < n; i++) {
+      const c = E.map(e => gap(U[i], e) + gap(e, U[i])); let b = 0; for (let j = 1; j < n; j++) if (c[j] < c[b]) b = j;
+      const second = Math.min(...c.filter((_, j) => j !== b), 9);
+      if (c[b] > 0.16 || second < c[b] + 0.04 || used.has(b)) return null; // 짝이 흐리면 말하지 않는다
+      used.add(b); perm.push(b);
+    }
+    for (let i = 0; i < n; i++) if (perm[i] !== i) return { ok: false, kind: 'order', at: i + 1 };
+    for (let i = 0; i < n; i++) {
+      const u = U[i], e = E[i], es = e[0], ee = e[e.length - 1], a = u[0], b = u[u.length - 1];
+      if (dist(es, ee) < 0.08 && plen(e) > 0.3) { if (dist(a, b) < 0.15 && area(u) * area(e) < 0) return { ok: false, kind: 'dir', at: i + 1 }; continue; }
+      if (dist(a, ee) + dist(b, es) < (dist(a, es) + dist(b, ee)) * 0.6) return { ok: false, kind: 'dir', at: i + 1 };
+    }
+    return { ok: true };
+  };
+
   T.advance = ch => (ch === ' ' ? 0.45 : PUNCT[ch] ? 0.5 : 1);
 
   // 저장 형식: 자모마다 "x,y x,y;x,y ..." (0..1000 정수) — 중첩 배열을 피한다

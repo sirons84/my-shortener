@@ -251,3 +251,6 @@ html.tb-open, html.tb-open body { overflow: hidden; overscroll-behavior: none; }
 .tb .order .pfoot .tools { justify-content: center; }
 .tb .order .controls select, .tb .order .controls .seg button { min-height: 44px; }
 .tb .order .controls select { flex: 0 0 auto; width: auto; min-width: 160px; }
+.tb .ordnote { margin: 2px 0; font-size: 15px; color: var(--accent); }
+.tb .ordnote.bad { color: #8a3b2e; font-weight: 600; }
+.tb .linkbtn { border: 0; background: none; padding: 4px 2px; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

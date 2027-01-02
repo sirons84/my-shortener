@@ -208,7 +208,7 @@
         h('label', { class: 'pickset' }, h('span', {}, '글감'), setSel),
         st.set === 'custom' ? custom : null].filter(Boolean));
     }
-    function paint(scores) {
+    function paint(scores, order) {
       const c = pad.bgCtx(), paper = paperOf();
       c.fillStyle = paper.bg; c.fillRect(0, 0, pad.w, pad.h);
       for (let r = 0; r < lay.rows; r++) for (let k = 0; k < lay.cols; k++) gridCell(c, k * cell, r * cell, cell, paper, lay.model[r]);
@@ -220,6 +220,7 @@
         const x = cl.c * cell, y = cl.r * cell, s = scores[i];
         c.fillStyle = `rgba(${tint(s)},.14)`; c.fillRect(x, y, cell, cell);
         c.fillStyle = `rgb(${tint(s)})`; c.font = `700 ${Math.max(10, Math.round(cell * 0.16))}px sans-serif`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(String(s), x + 4, y + 3);
+        if (order && order[i] && !order[i].ok) { c.fillStyle = '#8a3b2e'; c.textAlign = 'right'; c.fillText('획순', x + cell - 4, y + 3); }
       });
     }
     async function build() {
@@ -251,10 +252,20 @@
         if (i == null) { const a = at.get(k - 1 + ',' + r), b = at.get(k + 1 + ',' + r); i = a != null && (b == null || x - k < 0.5) ? a : b; }
         if (i != null) buckets[i].push([x - lay.cells[i].c, y - lay.cells[i].r]);
       }
+      // 획순: 획을 통째로 칸에 나누어(획 가운데가 놓인 칸) 쓴 순서대로 살핀다. 지우개로 잘린 획이 있는 칸은 건너뛴다
+      const inCell = lay.cells.map(() => []), cut = new Set();
+      for (const s of pad.strokes) {
+        if (s.pts.length < 2) continue;
+        let mx = 0, my = 0; for (const p of s.pts) { mx += p[0]; my += p[1]; } mx /= s.pts.length * cell; my /= s.pts.length * cell;
+        const i = at.get(Math.floor(mx) + ',' + Math.floor(my)); if (i == null) continue;
+        if (s.dense) cut.add(i); inCell[i].push(s.pts.map(p => [p[0] / cell - lay.cells[i].c, p[1] / cell - lay.cells[i].r]));
+      }
+      const order = lay.cells.map((cl, i) => (cut.has(i) ? null : T.checkOrder(cl.ch, inCell[i])));
+      const wrongOrder = lay.cells.map((cl, i) => (order[i] && !order[i].ok ? { ch: cl.ch, ...order[i] } : null)).filter(Boolean), checked = order.filter(Boolean).length;
       const scores = lay.cells.map((cl, i) => T.scoreCell(buckets[i], T.charPts(cl.ch, st.spec), st.mode));
       const total = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), n = lay.cells.length;
       const secs = Math.max(1, (pad.lastUp - pad.firstDown) / 1000), cpm = Math.round((n / secs) * 60), pass = total >= T.PASS;
-      scored = true; pad.locked = true; clearInterval(tick); paint(scores); root.querySelector('.practice')?.classList.add('scored');
+      scored = true; pad.locked = true; clearInterval(tick); paint(scores, order); root.querySelector('.practice')?.classList.add('scored');
       const rw = logged() ? T.reward({ score: total, chars: n, size: st.size, mode: st.mode, cpm }) : null;
       if (pass) padWrap.append(stampEl(stampOf()));
       const weak = lay.cells.filter((_, i) => scores[i] < T.PASS).map(c => c.ch);
@@ -262,6 +273,10 @@
         h('div', { class: 'big' }, h('b', {}, String(total)), h('span', {}, '점')),
         h('div', { class: 'detail' },
           h('p', { class: 'verdict' }, pass ? '통과! 본보기와 85% 넘게 닮았습니다.' : `통과까지 ${T.PASS - total}점. ${weak.length ? '‘' + [...new Set(weak)].slice(0, 4).join(', ') + '’ 글자를 본보기에 더 가깝게 써 보세요.' : ''}`),
+          wrongOrder.length
+            ? h('p', { class: 'ordnote bad' }, '획순: ' + wrongOrder.slice(0, 3).map(w => `‘${w.ch}’ ${w.at}번째 획의 ${w.kind === 'dir' ? '방향이 반대' : '순서가 다름'}`).join(' · ') + (wrongOrder.length > 3 ? ` 외 ${wrongOrder.length - 3}자` : '') + ' ',
+              h('button', { class: 'linkbtn', type: 'button', onclick: () => { st.order = Object.assign({ mode: 'guide', done: 0 }, st.order, { set: 4, i: 0, text: [...new Set(wrongOrder.map(w => w.ch))].join('') }); S.save(); location.hash = '#order'; } }, '획순 연습하기'))
+            : checked ? h('p', { class: 'ordnote' }, checked === n ? '획순도 모두 맞았습니다.' : `획순을 살핀 ${checked}자는 모두 맞았습니다.`) : null,
           h('p', { class: 'muted' }, `빠르기 ${cpm}글자/분 · ${secs.toFixed(1)}초 · 목표 ${T.SIZES[st.size].cpm}글자/분`),
           rw ? h('p', { class: 'gain' }, h('b', {}, `경험치 +${rw.xp}`), h('span', {}, h('i', { class: 'drop' }), `+${rw.coins}`), rw.notes.length ? h('small', {}, rw.notes.join(' · ')) : null) : h('p', { class: 'muted' }, '연습을 통과하면 경험치와 잉크방울이 쌓입니다.'),
           rw && rw.up ? h('p', { class: 'levelup' }, `레벨 ${rw.level} 달성!` + (rw.unlocked.length ? ' 새로 열림: ' + rw.unlocked.join(', ') : '')) : null),
