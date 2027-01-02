@@ -91,7 +91,7 @@
       });
       const end = e => {
         if (this.erasing === e.pointerId) { this.erasing = null; this.eraserPos = null; if (!this.strokes.length) this.firstDown = 0; this.redraw(); this.onInk && this.onInk(); }
-        else if (this.cur && e.pointerId === this.cur.id) { this.cur = null; this.lastUp = performance.now(); this.redraw(); }
+        else if (this.cur && e.pointerId === this.cur.id) { const done = this.cur; this.cur = null; this.lastUp = performance.now(); this.redraw(); this.onStroke && this.onStroke(done); }
       };
       this.ink.addEventListener('pointerup', end); this.ink.addEventListener('pointercancel', end);
     }
@@ -571,8 +571,105 @@
       aiBox);
   }
 
+  // ---------- 획순 ----------
+  const ORDER_SETS = [['자음', 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'], ['모음', 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'], ['쉬운 글자', '가나다라마바사아자차카타파하'], ['받침 글자', '강산달밤봄숲집책꽃눈물별'], ['직접 넣기', '']];
+  function viewOrder(root) {
+    const st = S.state; if (!st.order) st.order = { set: 0, i: 0, mode: 'guide', text: '', done: 0 };
+    const o = st.order, pad = new InkPad(), ink = cssVar('--ink'), pine = cssVar('--accent') || '#2f4a3e';
+    let chars = [], ref = [], k = 0, miss = 0, size = 300, anim = 0, flash = null, busy = false;
+    const msg = h('p', { class: 'omsg', role: 'status' }), chips = h('div', { class: 'ochips' }), count = h('span', { class: 'muted' });
+    const custom = h('input', { type: 'text', maxlength: '20', placeholder: '연습할 글자 (이름 등)', 'aria-label': '연습할 글자' }); custom.value = o.text || '';
+    const P = p => [p[0] * size, p[1] * size];
+    const path = (c, s, upto) => { c.beginPath(); let left = upto == null ? 1e9 : upto; c.moveTo(...P(s[0])); for (let i = 1; i < s.length && left > 0; i++) { const d = Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]), t = Math.min(1, left / Math.max(d, 1e-6)); c.lineTo(...P([s[i - 1][0] + (s[i][0] - s[i - 1][0]) * t, s[i - 1][1] + (s[i][1] - s[i - 1][1]) * t])); left -= d; } c.stroke(); };
+    const badge = (c, s, n, on) => { const [x, y] = P(s[0]), r = Math.max(11, size * 0.034); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = on ? '#8a3b2e' : '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = on ? '#8a3b2e' : '#9a958a'; c.stroke(); c.fillStyle = on ? '#fff' : '#6f6a60'; c.font = `600 ${Math.round(r * 1.15)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), x, y + 1); };
+    const arrow = (c, s) => { // 지금 그을 획의 끝에 화살촉
+      const b = s[s.length - 1]; let a = s[s.length - 2]; for (let i = s.length - 2; i >= 0; i--) if (Math.hypot(b[0] - s[i][0], b[1] - s[i][1]) > 0.04) { a = s[i]; break; }
+      const [bx, by] = P(b), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = size * 0.045;
+      c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - L * Math.cos(ang - 0.5), by - L * Math.sin(ang - 0.5)); c.lineTo(bx - L * Math.cos(ang + 0.5), by - L * Math.sin(ang + 0.5)); c.closePath(); c.fillStyle = '#8a3b2e'; c.fill();
+    };
+    /** 바탕: 칸, 흐린 본보기, 번호. demo 가 있으면 그 획을 그 길이만큼만 진하게 (획순 보기) */
+    const draw = demo => {
+      const c = pad.bgCtx(), paper = T.PAPERS[0]; c.fillStyle = paper.bg; c.fillRect(0, 0, size, size); gridCell(c, 0, 0, size, paper, false);
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = size * 0.06;
+      c.strokeStyle = 'rgba(31,29,26,.13)'; ref.forEach(s => path(c, s));
+      if (demo) { c.strokeStyle = ink; ref.forEach((s, i) => { if (i < demo.i) path(c, s); else if (i === demo.i) path(c, s, demo.len); }); ref.forEach((s, i) => { if (i <= demo.i) badge(c, s, i + 1, i === demo.i); }); return; }
+      const hint = o.mode === 'guide' || flash != null;
+      if (hint && k < ref.length) { c.strokeStyle = 'rgba(138,59,46,.38)'; path(c, ref[k]); arrow(c, ref[k]); }
+      if (o.mode === 'guide') ref.forEach((s, i) => { if (i > k) badge(c, s, i + 1, false); });
+      if (hint && k < ref.length) badge(c, ref[k], k + 1, true);
+    };
+    const say = (t, bad) => { msg.textContent = t; msg.className = 'omsg' + (bad ? ' bad' : ''); };
+    const ask = () => say(k < ref.length ? (o.mode === 'guide' ? `${k + 1}번 획을 빨간 점에서 시작해 화살표 쪽으로 그어 보세요.` : `${k + 1}번째 획을 그어 보세요. (모두 ${ref.length}획)`) : '');
+    const load = () => {
+      cancelAnimationFrame(anim); busy = false; flash = null;
+      const ch = chars[o.i]; ref = T.orderStrokes(ch) || []; k = 0; miss = 0; pad.clear(); pad.locked = false; draw(); ask();
+      count.textContent = chars.length ? `${o.i + 1} / ${chars.length} · ${ref.length}획` : '';
+      chips.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === o.i); if (i === o.i && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    };
+    const setChars = () => {
+      const src = ORDER_SETS[o.set][1] || o.text || '';
+      chars = [...src].filter(c => T.orderStrokes(c) && T.orderStrokes(c).length); if (!chars.length) chars = [...'가나다'];
+      if (o.i >= chars.length) o.i = 0;
+      chips.replaceChildren(...chars.map((c, i) => h('button', { type: 'button', onclick: () => { o.i = i; S.save(); load(); } }, c)));
+      custom.hidden = !!ORDER_SETS[o.set][1]; load();
+    };
+    const go = d => { o.i = (o.i + d + chars.length) % chars.length; S.save(); load(); };
+    const play = () => {
+      if (busy) return; busy = true; pad.locked = true; pad.clear(); k = 0; say('획순을 잘 보세요.');
+      const lens = ref.map(s => { let l = 0; for (let i = 1; i < s.length; i++) l += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); return l; });
+      let i = 0, t0 = performance.now();
+      const step = now => {
+        if (!document.body.contains(pad.el)) return;
+        const dur = 450 + lens[i] * 700, t = (now - t0) / dur;
+        draw({ i, len: lens[i] * Math.min(1, t) });
+        if (t >= 1.35) { i++; t0 = now; if (i >= ref.length) { setTimeout(() => { if (document.body.contains(pad.el)) { busy = false; pad.locked = false; draw(); ask(); } }, 500); return; } }
+        anim = requestAnimationFrame(step);
+      };
+      anim = requestAnimationFrame(step);
+    };
+    pad.onStroke = stroke => {
+      if (busy || k >= ref.length) return;
+      const u = stroke.pts.map(p => [p[0] / size, p[1] / size]); let r = T.matchStroke(u, ref[k]), early = -1;
+      // 뒤에 쓸 획에 훨씬 더 잘 맞으면 순서를 건너뛴 것이다 (ㅂ의 오른쪽 세로와 ㅏ의 세로처럼 가까운 획)
+      if (r === 'ok') { const dk = T.matchStroke.d; for (let j = k + 1; j < ref.length; j++) if (T.matchStroke(u, ref[j]) === 'ok' && T.matchStroke.d < dk * 0.6) { early = j; r = ''; break; } }
+      if (r === 'ok') {
+        stroke.hex = pine; k++; flash = null; pad.redraw();
+        if (k < ref.length) { draw(); ask(); return; }
+        // 한 글자 끝
+        pad.locked = true; busy = true; o.done = (o.done || 0) + 1; st.xp = (st.xp || 0) + (miss ? 1 : 3); S.save(); renderTop(); draw();
+        say(miss ? '끝까지 썼습니다. 한 번 더 쓰면 더 잘할 수 있습니다.' : '획순이 모두 맞았습니다. 참 잘했습니다!');
+        setTimeout(() => { if (!document.body.contains(pad.el)) return; if (miss) load(); else go(1); }, miss ? 1400 : 1100);
+        return;
+      }
+      // 틀린 획은 지우고 까닭을 알려 준다
+      pad.strokes = pad.strokes.filter(x => x !== stroke); pad.past = []; pad.future = []; pad.redraw(); miss++;
+      let why = '본보기 선 위에 그어 보세요.';
+      if (r === 'rev') why = '방향이 반대입니다. 빨간 점에서 시작해 보세요.';
+      else if (early >= 0) why = `순서가 다릅니다. 지금은 ${k + 1}번 획 차례입니다.`;
+      else { for (let j = 0; j < ref.length; j++) if (j !== k && T.matchStroke(u, ref[j])) { why = j > k ? `순서가 다릅니다. 지금은 ${k + 1}번 획 차례입니다.` : '그 획은 이미 썼습니다.'; break; } }
+      flash = k; draw(); say(why + ` (${k + 1}번 획)`, true);
+    };
+    const fitSize = () => { const box = wrap.getBoundingClientRect(); const n = Math.floor(Math.max(200, Math.min(box.width - 8, box.height - 8, 560))); if (n !== size || !pad.w) { size = n; pad.cell = size * 0.55; pad.resize(size, size); load(); } };
+    const wrap = h('div', { class: 'opad' }, pad.el);
+    const setSel = h('select', { 'aria-label': '연습할 묶음', onchange: e => { o.set = +e.target.value; o.i = 0; S.save(); setChars(); } }, ORDER_SETS.map(([n], i) => { const op = h('option', { value: String(i) }, n); if (i === o.set) op.selected = true; return op; }));
+    custom.addEventListener('input', () => { o.text = custom.value; o.i = 0; S.save(); setChars(); });
+    const modeSeg = seg([['guide', '번호 보고 쓰기'], ['solo', '혼자 쓰기']], o.mode, v => { o.mode = v; S.save(); [...modeSeg.children].forEach((x, i) => { const on = ['guide', 'solo'][i] === v; x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', String(on)); }); load(); }, '연습 방법');
+    root.append(h('section', { class: 'order' },
+      h('div', { class: 'controls' }, setSel, custom,
+        modeSeg, count),
+      chips, wrap, msg,
+      h('div', { class: 'pfoot' }, h('div', { class: 'tools' },
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => go(-1) }, '이전 글자'),
+        h('button', { class: 'btn', type: 'button', onclick: play }, '획순 보기'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: load }, '처음부터'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => go(1) }, '다음 글자')))));
+    setChars();
+    const ro = new ResizeObserver(() => { if (document.body.contains(wrap)) fitSize(); else ro.disconnect(); }); ro.observe(wrap);
+    requestAnimationFrame(fitSize);
+  }
+
   // ---------- 길잡이 ----------
-  const VIEWS = { practice: viewPractice, myfont: viewMyFont, paper: viewPaper, posture: viewPosture, shop: viewShop, record: viewRecord };
+  const VIEWS = { practice: viewPractice, order: viewOrder, myfont: viewMyFont, paper: viewPaper, posture: viewPosture, shop: viewShop, record: viewRecord };
   function route() {
     const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'practice', root = $('#view');
     ROOT.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + name));
