@@ -93,6 +93,7 @@ export default function Write() {
         <span className="where">또박또박</span>
         <nav className="tabs" aria-label="또박또박 화면">
           <a href="#practice">연습</a>
+          <a href="#order">획순</a>
           <a href="#myfont">내 글씨체</a>
           <a href="#paper">종이</a>
           <a href="#posture">자세</a>
